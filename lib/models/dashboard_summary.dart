@@ -10,18 +10,29 @@ class MonthTotal {
       {this.invoices = 0, this.struks = 0});
 }
 
+/// What one client still owes, for the receivables sheet on Beranda.
+class ClientDebt {
+  final String name;
+  final double total;
+  final int count;
+  final HistoryEntry? oldestOverdue;
+  const ClientDebt(this.name, this.total, this.count, this.oldestOverdue);
+}
+
 /// Numbers shown on Beranda, computed from history without any UI.
 class DashboardSummary {
   final double unpaidTotal;
   final int unpaidCount;
   final List<HistoryEntry> overdue; // oldest due date first
   final List<MonthTotal> months; // six months, oldest first
+  final List<ClientDebt> clients; // largest debt first
 
   const DashboardSummary._({
     required this.unpaidTotal,
     required this.unpaidCount,
     required this.overdue,
     required this.months,
+    required this.clients,
   });
 
   factory DashboardSummary.from(List<HistoryEntry> entries, DateTime now) {
@@ -35,6 +46,10 @@ class DashboardSummary {
         .where((e) => e.jatuhTempo != null && e.jatuhTempo!.isBefore(today))
         .toList()
       ..sort((a, b) => a.jatuhTempo!.compareTo(b.jatuhTempo!));
+    final byClient = <String, List<HistoryEntry>>{};
+    for (final e in unpaid) {
+      byClient.putIfAbsent(e.namaKlien.trim(), () => []).add(e);
+    }
     return DashboardSummary._(
       unpaidTotal: unpaid.fold(0.0, (s, e) => s + e.remaining),
       unpaidCount: unpaid.length,
@@ -43,6 +58,16 @@ class DashboardSummary {
         for (var i = 5; i >= 0; i--)
           _monthTotal(entries, DateTime(now.year, now.month - i)),
       ],
+      clients: [
+        for (final MapEntry(key: name, value: list) in byClient.entries)
+          ClientDebt(
+            name,
+            list.fold(0.0, (s, e) => s + e.remaining),
+            list.length,
+            // overdue is sorted oldest first
+            overdue.where(list.contains).firstOrNull,
+          ),
+      ]..sort((a, b) => b.total.compareTo(a.total)),
     );
   }
 

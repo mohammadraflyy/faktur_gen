@@ -264,16 +264,96 @@ class _DashboardPageState extends State<DashboardPage> {
             const Divider(height: 1),
           ],
         ],
-        if (s.unpaidCount > shown.length)
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton(
-              onPressed: () =>
-                  MainNavigation.goToTab(context, 1, unpaidOnly: true),
-              child: Text(trN('dashboard.see_all', s.unpaidCount)),
-            ),
-          ),
+        Wrap(
+          spacing: 8,
+          children: [
+            if (s.unpaidCount > shown.length)
+              TextButton(
+                onPressed: () =>
+                    MainNavigation.goToTab(context, 1, unpaidOnly: true),
+                child: Text(trN('dashboard.see_all', s.unpaidCount)),
+              ),
+            if (s.clients.isNotEmpty)
+              TextButton(
+                onPressed: () => _showClients(theme, s.clients),
+                child: Text(tr('dashboard.by_client')),
+              ),
+          ],
+        ),
       ],
+    );
+  }
+
+  void _showClients(ThemeData theme, List<ClientDebt> clients) {
+    final now = DateTime.now();
+    final error = AppColors.errorFor(theme.brightness);
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.6,
+        maxChildSize: 0.9,
+        builder: (_, controller) => ListView(
+          controller: controller,
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+          children: [
+            Semantics(
+              header: true,
+              child: Text(tr('dashboard.by_client'),
+                  style: theme.textTheme.titleMedium),
+            ),
+            const SizedBox(height: 8),
+            const Divider(height: 1),
+            for (final c in clients) ...[
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                              c.name.isEmpty
+                                  ? tr('dashboard.no_client')
+                                  : c.name,
+                              style: theme.textTheme.titleSmall,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis),
+                          const SizedBox(height: 2),
+                          Wrap(
+                            spacing: 6,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Text(trN('dashboard.invoice_count', c.count),
+                                  style: theme.textTheme.bodySmall),
+                              if (c.oldestOverdue != null)
+                                StatusLabel(
+                                  text: trN(
+                                      'dashboard.days_late',
+                                      DashboardSummary.daysOverdue(
+                                          c.oldestOverdue!, now)),
+                                  color: error,
+                                ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Text(_currency.format(c.total),
+                        style: theme.textTheme.titleSmall),
+                  ],
+                ),
+              ),
+              const Divider(height: 1),
+            ],
+          ],
+        ),
+      ),
     );
   }
 

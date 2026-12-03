@@ -9,13 +9,14 @@ HistoryEntry _e({
   DateTime? created,
   DateTime? due,
   List<InvoicePayment> payments = const [],
+  String client = 'Klien',
 }) {
   final at = created ?? DateTime(2026, 11, 1);
   return HistoryEntry(
     id: '$amount-$at',
     docType: type,
     nomorDokumen: 'INV-$amount',
-    namaKlien: 'Klien',
+    namaKlien: client,
     totalAmount: amount,
     tanggalDokumen: at,
     createdAt: at,
@@ -106,5 +107,21 @@ void main() {
     expect(s.unpaidTotal, 500);
     expect(s.lastMonth.total, 300);
     expect(s.thisMonth.total, 200);
+  });
+
+  test('clients: unpaid remaining per client, largest first', () {
+    final s = DashboardSummary.from([
+      _e(amount: 100, client: 'A', due: DateTime(2026, 11, 10)),
+      _e(amount: 50, client: 'A', due: DateTime(2026, 11, 5)),
+      _e(amount: 400, client: 'B ', payments: [
+        InvoicePayment(amount: 100, date: DateTime(2026, 11, 2)),
+      ]),
+      _e(amount: 900, client: 'B', status: PaymentStatus.paid),
+    ], now);
+    expect(s.clients.map((c) => c.name), ['B', 'A']);
+    expect(s.clients.map((c) => c.total), [300, 150]);
+    expect(s.clients.map((c) => c.count), [1, 2]);
+    expect(s.clients[0].oldestOverdue, isNull);
+    expect(s.clients[1].oldestOverdue!.totalAmount, 50);
   });
 }

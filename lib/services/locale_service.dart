@@ -457,6 +457,8 @@ const _strings = <String, List<String>>{
   'dashboard.days_late': ['lewat {n} hari', '{n} days overdue'],
   'dashboard.days_late_one': ['lewat {n} hari', '{n} day overdue'],
   'dashboard.see_all': ['Lihat semua ({n})', 'See all ({n})'],
+  'dashboard.by_client': ['Per klien', 'By client'],
+  'dashboard.no_client': ['Tanpa nama klien', 'No client name'],
   'dashboard.income': ['masuk', 'received'],
   'dashboard.export_month': ['Export laporan {month}', 'Export {month} report'],
   'dashboard.export_empty': ['Tidak ada dokumen di bulan ini', 'No documents in this month'],
