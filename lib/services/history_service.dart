@@ -37,6 +37,22 @@ class HistoryService {
     await _saveLocal(entries);
   }
 
+  static Future<void> update(HistoryEntry entry) async {
+    if (AuthService.isLoggedIn) {
+      await FirestoreService.userCollection('history')
+          .doc(entry.id)
+          .set(entry.toMap());
+    }
+    final entries = await _loadLocal();
+    final idx = entries.indexWhere((e) => e.id == entry.id);
+    if (idx >= 0) {
+      entries[idx] = entry;
+    } else {
+      entries.insert(0, entry);
+    }
+    await _saveLocal(entries);
+  }
+
   static Future<void> delete(String id) async {
     if (AuthService.isLoggedIn) {
       await FirestoreService.userCollection('history').doc(id).delete();

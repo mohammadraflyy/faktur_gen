@@ -87,6 +87,9 @@ const _strings = <String, List<String>>{
   'history.export_csv': ['Export CSV', 'Export CSV'],
   'history.export_fail': ['Gagal export', 'Export failed'],
   'history.duplicate': ['Buat Ulang Dokumen', 'Duplicate Document'],
+  'history.edit': ['Edit Invoice', 'Edit Invoice'],
+  'history.edit_paid_title': ['Invoice sudah lunas', 'Invoice already paid'],
+  'history.edit_paid_body': ['Klien sudah membayar invoice ini. Kalau totalnya diubah, tidak akan cocok lagi dengan yang dibayar. Tetap edit?', 'Your client already paid this invoice. If you change the total, it will no longer match what they paid. Edit anyway?'],
   'history.tap_to_change': ['Tap untuk ubah', 'Tap to change'],
   'history.load_failed': ['Riwayat tidak bisa dimuat.', 'History could not be loaded.'],
   'history.no_unpaid': ['Tidak ada invoice belum dibayar', 'No unpaid invoices'],
@@ -102,6 +105,7 @@ const _strings = <String, List<String>>{
   'history.doc_info': ['Informasi dokumen', 'Document info'],
   'history.doc_date': ['Tanggal dokumen', 'Document date'],
   'history.created_at': ['Dibuat pada', 'Created at'],
+  'history.edited_at': ['Diedit pada', 'Edited at'],
   'history.due_date': ['Jatuh tempo', 'Due date'],
   'history.seller': ['Penjual', 'Seller'],
   'history.buyer': ['Pembeli', 'Buyer'],
@@ -273,6 +277,7 @@ const _strings = <String, List<String>>{
 
   // ─── Forms ───────────────────────────────────────────────────────────────
   'form.invoice_title': ['Buat Invoice', 'Create Invoice'],
+  'invoice.edit_title': ['Edit Invoice', 'Edit Invoice'],
   'form.receipt_title': ['Buat Struk', 'Create Receipt'],
   'form.generate_invoice': ['Generate Invoice', 'Generate Invoice'],
   'form.generate_receipt': ['Generate Struk', 'Generate Receipt'],

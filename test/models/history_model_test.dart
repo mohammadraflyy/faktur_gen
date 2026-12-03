@@ -157,5 +157,24 @@ void main() {
       expect(entry2.jatuhTempo!.month, 4);
       expect(entry2.jatuhTempo!.day, 30);
     });
+
+    test('updatedAt roundtrips and is null for old entries', () {
+      final edited = DateTime(2026, 12, 3, 10, 30);
+      final entry = HistoryEntry(
+        id: '1',
+        docType: DocType.invoice,
+        nomorDokumen: 'INV-001',
+        namaKlien: '',
+        totalAmount: 0,
+        tanggalDokumen: DateTime(2026, 12, 1),
+        createdAt: DateTime(2026, 12, 1),
+        updatedAt: edited,
+      );
+      final map = entry.toMap();
+      expect(HistoryEntry.fromMap(map).updatedAt, edited);
+
+      map.remove('updatedAt');
+      expect(HistoryEntry.fromMap(map).updatedAt, isNull);
+    });
   });
 }

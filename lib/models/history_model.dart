@@ -50,6 +50,7 @@ class HistoryEntry {
   final double totalAmount;
   final DateTime tanggalDokumen;
   final DateTime createdAt;
+  final DateTime? updatedAt;
   PaymentStatus paymentStatus;
 
   // Detail fields
@@ -84,6 +85,7 @@ class HistoryEntry {
     required this.totalAmount,
     required this.tanggalDokumen,
     required this.createdAt,
+    this.updatedAt,
     this.paymentStatus = PaymentStatus.unpaid,
     this.items = const [],
     this.catatan = '',
@@ -113,6 +115,7 @@ class HistoryEntry {
         'totalAmount': totalAmount,
         'tanggalDokumen': tanggalDokumen.millisecondsSinceEpoch,
         'createdAt': createdAt.millisecondsSinceEpoch,
+        'updatedAt': updatedAt?.millisecondsSinceEpoch,
         'paymentStatus': paymentStatus.index,
         'items': items.map((e) => e.toMap()).toList(),
         'catatan': catatan,
@@ -144,6 +147,9 @@ class HistoryEntry {
             DateTime.fromMillisecondsSinceEpoch(map['tanggalDokumen'] as int),
         createdAt:
             DateTime.fromMillisecondsSinceEpoch(map['createdAt'] as int),
+        updatedAt: map['updatedAt'] != null
+            ? DateTime.fromMillisecondsSinceEpoch(map['updatedAt'] as int)
+            : null,
         paymentStatus: map['paymentStatus'] != null
             ? PaymentStatus.values[map['paymentStatus'] as int]
             : PaymentStatus.unpaid,

@@ -26,11 +26,14 @@ import 'pdf_preview_page.dart';
 
 class FakturPage extends StatefulWidget {
   final HistoryEntry? initialEntry;
+  // Saves over [initialEntry] instead of creating a new invoice.
+  final bool editing;
   final List<ReminderItem>? reminderItems;
   final String? reminderContactName;
   const FakturPage({
     super.key,
     this.initialEntry,
+    this.editing = false,
     this.reminderItems,
     this.reminderContactName,
   });
@@ -85,7 +88,10 @@ class _FakturPageState extends State<FakturPage> {
   Future<void> _loadSettings() async {
     final s = await SettingsService.load();
     final results = await Future.wait([
-      SettingsService.generateInvoiceNumber(prefix: s.invoicePrefix),
+      // Generating a number bumps the counter, so an edit keeps its own.
+      widget.editing
+          ? Future.value(widget.initialEntry!.nomorDokumen)
+          : SettingsService.generateInvoiceNumber(prefix: s.invoicePrefix),
       ContactService.loadAll(),
     ]);
     if (mounted) {
@@ -113,6 +119,11 @@ class _FakturPageState extends State<FakturPage> {
           _catatanCtrl.text = entry.catatan;
           _faktur.catatan = entry.catatan;
           _faktur.jatuhTempo = entry.jatuhTempo;
+          if (widget.editing) {
+            _faktur.tanggal = entry.tanggalDokumen;
+            _faktur.taxRate = entry.taxRate ?? s.taxRate;
+            _faktur.currency = entry.currency ?? s.currency;
+          }
           _items.value = entry.items
               .map((i) => ItemFaktur(
                     namaBarang: i.nama,
@@ -370,7 +381,8 @@ class _FakturPageState extends State<FakturPage> {
   /// Checks the quota, then stores contact and history.
   /// False when the paywall blocked it.
   Future<bool> _saveDocument() async {
-    if (!await SubscriptionService.canCreateDocument()) {
+    final original = widget.editing ? widget.initialEntry : null;
+    if (original == null && !await SubscriptionService.canCreateDocument()) {
       if (mounted) showPaywallSheet(context);
       return false;
     }
@@ -382,14 +394,16 @@ class _FakturPageState extends State<FakturPage> {
       telepon: faktur.teleponPembeli,
     );
     _reloadContacts();
-    await HistoryService.add(HistoryEntry(
-      id: DateTime.now().millisecondsSinceEpoch.toString(),
+    final entry = HistoryEntry(
+      id: original?.id ?? DateTime.now().millisecondsSinceEpoch.toString(),
       docType: DocType.invoice,
       nomorDokumen: faktur.nomorFaktur,
       namaKlien: faktur.namaPembeli,
       totalAmount: faktur.totalTagihan,
       tanggalDokumen: faktur.tanggal,
-      createdAt: DateTime.now(),
+      createdAt: original?.createdAt ?? DateTime.now(),
+      updatedAt: original != null ? DateTime.now() : null,
+      paymentStatus: original?.paymentStatus ?? PaymentStatus.unpaid,
       items: faktur.items
           .map((i) => HistoryItem(
                 nama: i.namaBarang,
@@ -409,8 +423,13 @@ class _FakturPageState extends State<FakturPage> {
       jatuhTempo: faktur.jatuhTempo,
       taxRate: faktur.taxRate,
       currency: faktur.currency,
-    ));
-    await SubscriptionService.incrementDocCount();
+    );
+    if (original != null) {
+      await HistoryService.update(entry);
+    } else {
+      await HistoryService.add(entry);
+      await SubscriptionService.incrementDocCount();
+    }
     _isDirty = false;
     return true;
   }
@@ -593,6 +612,7 @@ class _FakturPageState extends State<FakturPage> {
       },
       child: Scaffold(
       appBar: AppBar(
+        title: widget.editing ? Text(tr('invoice.edit_title')) : null,
         actions: [
           PopupMenuButton<String>(
             icon: const Icon(Icons.more_vert),
@@ -630,15 +650,17 @@ class _FakturPageState extends State<FakturPage> {
                     dense: true,
                     contentPadding: EdgeInsets.zero,
                   )),
-              PopupMenuItem(
-                  value: 'reset',
-                  child: ListTile(
-                    leading: const Icon(Icons.refresh, size: 20),
-                    title: Text(tr('invoice.reset_form'),
-                        style: const TextStyle(fontSize: 14)),
-                    dense: true,
-                    contentPadding: EdgeInsets.zero,
-                  )),
+              // Reset clears the number and date an edit has to keep.
+              if (!widget.editing)
+                PopupMenuItem(
+                    value: 'reset',
+                    child: ListTile(
+                      leading: const Icon(Icons.refresh, size: 20),
+                      title: Text(tr('invoice.reset_form'),
+                          style: const TextStyle(fontSize: 14)),
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                    )),
             ],
           ),
         ],

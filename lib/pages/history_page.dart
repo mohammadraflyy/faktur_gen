@@ -209,6 +209,34 @@ class _HistoryPageState extends State<HistoryPage>
     }
   }
 
+  Future<void> _editEntry(HistoryEntry entry) async {
+    if (entry.paymentStatus == PaymentStatus.paid) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(tr('history.edit_paid_title')),
+          content: Text(tr('history.edit_paid_body')),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: Text(tr('common.cancel'))),
+            TextButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: Text(tr('history.edit'))),
+          ],
+        ),
+      );
+      if (ok != true || !mounted) return;
+    }
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => FakturPage(initialEntry: entry, editing: true),
+      ),
+    );
+    if (mounted) _load();
+  }
+
   void _showDetail(HistoryEntry entry) {
     showModalBottomSheet(
       context: context,
@@ -218,6 +246,9 @@ class _HistoryPageState extends State<HistoryPage>
         entry: entry,
         currency: _currency,
         onDuplicate: () => _duplicateEntry(entry),
+        onEdit: entry.docType == DocType.invoice
+            ? () => _editEntry(entry)
+            : null,
         onStatusChanged: (status) async {
           await HistoryService.updateStatus(entry.id, status);
           await _load();
@@ -483,12 +514,14 @@ class _DetailSheet extends StatefulWidget {
   final HistoryEntry entry;
   final NumberFormat currency;
   final VoidCallback? onDuplicate;
+  final VoidCallback? onEdit;
   final Future<void> Function(PaymentStatus)? onStatusChanged;
 
   const _DetailSheet({
     required this.entry,
     required this.currency,
     this.onDuplicate,
+    this.onEdit,
     this.onStatusChanged,
   });
 
@@ -558,6 +591,9 @@ class _DetailSheetState extends State<_DetailSheet> {
                 dateFmt.format(entry.tanggalDokumen)),
             _infoRow(theme, tr('history.created_at'),
                 dateTimeFmt.format(entry.createdAt)),
+            if (entry.updatedAt != null)
+              _infoRow(theme, tr('history.edited_at'),
+                  dateTimeFmt.format(entry.updatedAt!)),
             if (isInvoice) ...[
               if (entry.jatuhTempo != null)
                 _infoRow(theme, tr('history.due_date'),
@@ -652,6 +688,19 @@ class _DetailSheetState extends State<_DetailSheet> {
             ],
 
             const SizedBox(height: 24),
+            if (widget.onEdit != null) ...[
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(48)),
+                onPressed: () {
+                  Navigator.pop(context);
+                  widget.onEdit!();
+                },
+                icon: const Icon(Icons.edit_outlined, size: 18),
+                label: Text(tr('history.edit')),
+              ),
+              const SizedBox(height: 12),
+            ],
             FilledButton.icon(
               style: FilledButton.styleFrom(
                   minimumSize: const Size.fromHeight(48)),
