@@ -136,17 +136,6 @@ class HistoryService {
     }
   }
 
-  static Future<void> clearAll() async {
-    if (AuthService.isLoggedIn) {
-      final snapshot = await FirestoreService.userCollection('history').get();
-      for (final doc in snapshot.docs) {
-        await doc.reference.delete();
-      }
-    }
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_kHistory);
-  }
-
   static Future<List<HistoryEntry>> _loadLocal() async {
     final prefs = await SharedPreferences.getInstance();
     final json = prefs.getString(_kHistory);
