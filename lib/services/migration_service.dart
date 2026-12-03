@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/catalog_model.dart';
 import '../models/contact_model.dart';
 import '../models/history_model.dart';
+import '../models/recurring_invoice_model.dart';
 import '../models/reminder_model.dart';
 import '../models/template_model.dart';
 import 'auth_service.dart';
@@ -12,70 +13,55 @@ import 'firestore_service.dart';
 import 'settings_service.dart';
 
 class MigrationService {
-  static Future<void> migrateIfNeeded() async {
+  /// Copies local data into the cloud. Runs once for a user who was signed
+  /// in before cloud sync, and on every sign-in with [force], so documents
+  /// made while signed out are not overwritten by the cloud copy.
+  static Future<void> migrateIfNeeded({bool force = false}) async {
     if (!AuthService.isLoggedIn) return;
 
     final prefs = await SharedPreferences.getInstance();
-    final uid = AuthService.uid!;
-    final flagKey = 's_migrated_to_cloud_$uid';
-
-    if (prefs.getBool(flagKey) == true) return;
+    final flagKey = 's_migrated_to_cloud_${AuthService.uid}';
+    if (!force && prefs.getBool(flagKey) == true) return;
 
     try {
-      // Check if cloud already has data (logged in on another device)
-      final settingsDoc = await FirestoreService.userDoc('settings').get();
-      if (settingsDoc.exists) {
-        // Cloud has data — just mark as migrated, don't overwrite
-        await prefs.setBool(flagKey, true);
-        return;
-      }
-
-      // Migrate local data to cloud
-      await _migrateSettings(prefs);
-      await _migrateCollection<HistoryEntry>(
-        prefs, 's_history', 'history', HistoryEntry.fromMap,
-      );
-      await _migrateCollection<ContactModel>(
-        prefs, 's_contacts', 'contacts', ContactModel.fromMap,
-      );
-      await _migrateCollection<ReminderModel>(
-        prefs, 's_reminders', 'reminders', ReminderModel.fromMap,
-      );
-      await _migrateCollection<CatalogItem>(
-        prefs, 's_catalog', 'catalog', CatalogItem.fromMap,
-      );
-      await _migrateCollection<TemplateModel>(
-        prefs, 's_templates', 'templates', TemplateModel.fromMap,
-      );
-
+      await mergeLocalIntoCloud();
       await prefs.setBool(flagKey, true);
-      debugPrint('[MigrationService] Migration completed for $uid');
     } catch (e) {
       debugPrint('[MigrationService] Migration error: $e');
     }
   }
 
-  static Future<void> _migrateSettings(SharedPreferences prefs) async {
-    final settings = await SettingsService.load();
-    final data = <String, dynamic>{
-      'namaToko': settings.namaToko,
-      'alamat': settings.alamat,
-      'telepon': settings.telepon,
-      'email': settings.email,
-      'website': settings.website,
-      'npwp': settings.npwp,
-      'footerStruk': settings.footerStruk,
-      'bankAccounts': settings.bankAccounts.map((b) => b.toMap()).toList(),
-      'taxRate': settings.taxRate,
-      'currency': settings.currency,
-      'invoicePrefix': settings.invoicePrefix,
-      'strukPrefix': settings.strukPrefix,
-      'templateConfig': settings.templateConfig.toMap(),
-      'logoBase64': settings.logoBytes != null ? base64Encode(settings.logoBytes!) : '',
-      'signatureBase64': settings.signatureBytes != null ? base64Encode(settings.signatureBytes!) : '',
-    };
+  /// Writes every local document to the cloud by id; documents only in the
+  /// cloud stay. Settings go up only when the cloud has none, unless
+  /// [overwriteSettings].
+  static Future<void> mergeLocalIntoCloud(
+      {bool overwriteSettings = false}) async {
+    if (!AuthService.isLoggedIn) return;
+    final prefs = await SharedPreferences.getInstance();
 
-    await FirestoreService.userDoc('settings').set(data);
+    if (overwriteSettings ||
+        !(await FirestoreService.userDoc('settings').get()).exists) {
+      await SettingsService.save(await SettingsService.loadLocal());
+    }
+    await _migrateCollection<HistoryEntry>(
+      prefs, 's_history', 'history', HistoryEntry.fromMap,
+    );
+    await _migrateCollection<ContactModel>(
+      prefs, 's_contacts', 'contacts', ContactModel.fromMap,
+    );
+    await _migrateCollection<ReminderModel>(
+      prefs, 's_reminders', 'reminders', ReminderModel.fromMap,
+    );
+    await _migrateCollection<CatalogItem>(
+      prefs, 's_catalog', 'catalog', CatalogItem.fromMap,
+    );
+    await _migrateCollection<TemplateModel>(
+      prefs, 's_templates', 'templates', TemplateModel.fromMap,
+    );
+    await _migrateCollection<RecurringInvoiceModel>(
+      prefs, 's_recurring_invoices', 'recurring_invoices',
+      RecurringInvoiceModel.fromMap,
+    );
   }
 
   static Future<void> _migrateCollection<T>(
@@ -101,12 +87,12 @@ class MigrationService {
       batch.set(collection.doc(id), map);
       count++;
       if (count >= 400) {
-        await batch.commit();
+        FirestoreService.sync(batch.commit());
         batch = FirebaseFirestore.instance.batch();
         count = 0;
       }
     }
 
-    if (count > 0) await batch.commit();
+    if (count > 0) FirestoreService.sync(batch.commit());
   }
 }

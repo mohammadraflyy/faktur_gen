@@ -9,7 +9,8 @@ class BackupService {
   static const _kLastAutoBackup = 's_last_auto_backup';
   static const _autoBackupIntervalDays = 7;
 
-  static const _backupKeys = [
+  /// Everything that belongs to the user, also cleared on sign-out.
+  static const dataKeys = [
     's_history',
     's_contacts',
     's_nama',
@@ -31,7 +32,7 @@ class BackupService {
   static Future<void> export() async {
     final prefs = await SharedPreferences.getInstance();
     final data = <String, dynamic>{};
-    for (final key in _backupKeys) {
+    for (final key in dataKeys) {
       final val = prefs.get(key);
       if (val != null) data[key] = val;
     }
@@ -95,7 +96,7 @@ class BackupService {
 
       // Build backup data
       final data = <String, dynamic>{};
-      for (final key in _backupKeys) {
+      for (final key in dataKeys) {
         final val = prefs.get(key);
         if (val != null) data[key] = val;
       }

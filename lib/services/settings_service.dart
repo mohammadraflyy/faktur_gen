@@ -61,7 +61,7 @@ class SettingsService {
         debugPrint('[SettingsService] Firestore load error: $e');
       }
     }
-    return _loadLocal();
+    return loadLocal();
   }
 
   static SettingsModel _fromFirestoreData(Map<String, dynamic> data) {
@@ -114,7 +114,7 @@ class SettingsService {
     );
   }
 
-  static Future<SettingsModel> _loadLocal() async {
+  static Future<SettingsModel> loadLocal() async {
     final prefs = await SharedPreferences.getInstance();
 
     Uint8List? logoBytes;

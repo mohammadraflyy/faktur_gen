@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/auth_service.dart';
 import '../services/locale_service.dart';
-import '../services/migration_service.dart';
 import '../widgets/app_logo.dart';
 
 class LoginPage extends StatefulWidget {
@@ -26,7 +25,6 @@ class _LoginPageState extends State<LoginPage> {
     try {
       final result = await AuthService.signInWithGoogle();
       if (result != null) {
-        await MigrationService.migrateIfNeeded();
         if (mounted) widget.onLoginSuccess();
       }
     } catch (e) {
