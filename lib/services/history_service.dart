@@ -53,6 +53,12 @@ class HistoryService {
     await _saveLocal(entries);
   }
 
+  /// Whether another entry than [exceptId] already uses [nomor].
+  static Future<bool> isNumberTaken(String nomor, {String? exceptId}) async {
+    final entries = await load();
+    return entries.any((e) => e.nomorDokumen == nomor && e.id != exceptId);
+  }
+
   static Future<void> delete(String id) async {
     if (AuthService.isLoggedIn) {
       FirestoreService.sync(FirestoreService.userCollection('history').doc(id).delete());

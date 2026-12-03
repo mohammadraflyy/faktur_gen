@@ -85,6 +85,8 @@ class _StrukFormState extends State<_StrukForm> {
   SettingsModel _settings = SettingsModel();
 
   final _nomorCtrl = TextEditingController();
+  // The generated number, so a save can tell it from one the user typed.
+  String? _autoNumber;
   final _kasirCtrl = TextEditingController();
   final _diskonCtrl = TextEditingController();
   final _bayarCtrl = TextEditingController();
@@ -133,8 +135,7 @@ class _StrukFormState extends State<_StrukForm> {
 
   Future<void> _loadSettings() async {
     final s = await SettingsService.load();
-    final nomorStruk =
-        await SettingsService.generateStrukNumber(prefix: s.strukPrefix);
+    final nomorStruk = await SettingsService.nextDocumentNumber(s.strukPrefix);
     if (!mounted) return;
     setState(() {
       _settings = s;
@@ -142,6 +143,7 @@ class _StrukFormState extends State<_StrukForm> {
       _struk.alamatToko = s.alamat;
       _struk.teleponToko = s.telepon;
       _nomorCtrl.text = nomorStruk;
+      _autoNumber = nomorStruk;
 
       final entry = widget.initialEntry;
       final reminderItems = widget.reminderItems;
@@ -418,14 +420,25 @@ class _StrukFormState extends State<_StrukForm> {
     await _openReady(isPro);
   }
 
-  /// Checks the quota, then stores the history entry.
-  /// False when the paywall blocked it.
+  /// Checks the quota and the number, then stores the history entry.
+  /// False when the paywall blocked it or the number is taken.
   Future<bool> _saveDocument() async {
     if (!await SubscriptionService.canCreateDocument()) {
       if (mounted) showPaywallSheet(context);
       return false;
     }
     final struk = _struk;
+    if (await HistoryService.isNumberTaken(struk.nomorStruk)) {
+      if (struk.nomorStruk != _autoNumber) {
+        _showMessage(tr('doc.number_taken'));
+        return false;
+      }
+      // Another document took the generated number since the form opened.
+      final next = await SettingsService.nextDocumentNumber(_settings.strukPrefix);
+      _autoNumber = next;
+      _nomorCtrl.text = next;
+      struk.nomorStruk = next;
+    }
     await HistoryService.add(HistoryEntry(
       id: DateTime.now().millisecondsSinceEpoch.toString(),
       docType: DocType.struk,

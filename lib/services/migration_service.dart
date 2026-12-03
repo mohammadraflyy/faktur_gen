@@ -47,7 +47,6 @@ class MigrationService {
       await _migrateCollection<TemplateModel>(
         prefs, 's_templates', 'templates', TemplateModel.fromMap,
       );
-      await _migrateCounters(prefs);
 
       await prefs.setBool(flagKey, true);
       debugPrint('[MigrationService] Migration completed for $uid');
@@ -109,15 +108,5 @@ class MigrationService {
     }
 
     if (count > 0) await batch.commit();
-  }
-
-  static Future<void> _migrateCounters(SharedPreferences prefs) async {
-    final data = <String, dynamic>{
-      'strukDate': prefs.getString('s_struk_date') ?? '',
-      'strukCounter': prefs.getInt('s_struk_counter') ?? 0,
-      'invoiceDate': prefs.getString('s_inv_date') ?? '',
-      'invoiceCounter': prefs.getInt('s_inv_counter') ?? 0,
-    };
-    await FirestoreService.metaDoc('counters').set(data);
   }
 }

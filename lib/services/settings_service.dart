@@ -7,6 +7,7 @@ import '../models/doc_template_config.dart';
 import '../models/settings_model.dart';
 import 'auth_service.dart';
 import 'firestore_service.dart';
+import 'history_service.dart';
 
 class SettingsService {
   static const _kNama = 's_nama';
@@ -27,77 +28,25 @@ class SettingsService {
   static const _kQris = 's_qris_merchant';
   static const _kClientNumbering = 's_client_numbering';
 
-  static const _kStrukDate = 's_struk_date';
-  static const _kStrukCounter = 's_struk_counter';
-  static const _kInvoiceDate = 's_inv_date';
-  static const _kInvoiceCounter = 's_inv_counter';
 
-  static Future<String> generateStrukNumber({String prefix = 'STR'}) async {
-    final today = DateFormat('yyyyMMdd').format(DateTime.now());
-
-    if (AuthService.isLoggedIn) {
-      try {
-        final ref = FirestoreService.metaDoc('counters');
-        final result = await FirebaseFirestore.instance.runTransaction((tx) async {
-          final doc = await tx.get(ref);
-          final data = doc.data() ?? {};
-          final lastDate = data['strukDate'] as String? ?? '';
-          final lastCounter = data['strukCounter'] as int? ?? 0;
-          final counter = lastDate == today ? lastCounter + 1 : 1;
-          tx.set(ref, {
-            ...data,
-            'strukDate': today,
-            'strukCounter': counter,
-          });
-          return counter;
-        });
-        return '$prefix-$today-${result.toString().padLeft(3, '0')}';
-      } catch (e) {
-        debugPrint('[SettingsService] Firestore counter error: $e');
-      }
-    }
-
-    final prefs = await SharedPreferences.getInstance();
-    final lastDate = prefs.getString(_kStrukDate) ?? '';
-    final lastCounter = prefs.getInt(_kStrukCounter) ?? 0;
-    final counter = lastDate == today ? lastCounter + 1 : 1;
-    await prefs.setString(_kStrukDate, today);
-    await prefs.setInt(_kStrukCounter, counter);
-    return '$prefix-$today-${counter.toString().padLeft(3, '0')}';
+  /// One past the highest number for [prefix] today in history, so opening
+  /// a form never uses a number up and an abandoned form leaves no gap.
+  static Future<String> nextDocumentNumber(String prefix) async {
+    final history = await HistoryService.load();
+    return nextNumber(
+        prefix, history.map((e) => e.nomorDokumen), DateTime.now());
   }
 
-  static Future<String> generateInvoiceNumber({String prefix = 'INV'}) async {
-    final today = DateFormat('yyyyMMdd').format(DateTime.now());
-
-    if (AuthService.isLoggedIn) {
-      try {
-        final ref = FirestoreService.metaDoc('counters');
-        final result = await FirebaseFirestore.instance.runTransaction((tx) async {
-          final doc = await tx.get(ref);
-          final data = doc.data() ?? {};
-          final lastDate = data['invoiceDate'] as String? ?? '';
-          final lastCounter = data['invoiceCounter'] as int? ?? 0;
-          final counter = lastDate == today ? lastCounter + 1 : 1;
-          tx.set(ref, {
-            ...data,
-            'invoiceDate': today,
-            'invoiceCounter': counter,
-          });
-          return counter;
-        });
-        return '$prefix-$today-${result.toString().padLeft(3, '0')}';
-      } catch (e) {
-        debugPrint('[SettingsService] Firestore counter error: $e');
-      }
+  @visibleForTesting
+  static String nextNumber(String prefix, Iterable<String> used, DateTime now) {
+    final head = '$prefix-${DateFormat('yyyyMMdd').format(now)}-';
+    var last = 0;
+    for (final n in used) {
+      if (!n.startsWith(head)) continue;
+      final c = int.tryParse(n.substring(head.length));
+      if (c != null && c > last) last = c;
     }
-
-    final prefs = await SharedPreferences.getInstance();
-    final lastDate = prefs.getString(_kInvoiceDate) ?? '';
-    final lastCounter = prefs.getInt(_kInvoiceCounter) ?? 0;
-    final counter = lastDate == today ? lastCounter + 1 : 1;
-    await prefs.setString(_kInvoiceDate, today);
-    await prefs.setInt(_kInvoiceCounter, counter);
-    return '$prefix-$today-${counter.toString().padLeft(3, '0')}';
+    return '$head${(last + 1).toString().padLeft(3, '0')}';
   }
 
   static Future<SettingsModel> load() async {

@@ -65,9 +65,8 @@ class RecurringInvoiceService {
 
       try {
         // Generate invoice number
-        final invoiceNumber = await SettingsService.generateInvoiceNumber(
-          prefix: item.invoicePrefix,
-        );
+        final invoiceNumber =
+            await SettingsService.nextDocumentNumber(item.invoicePrefix);
 
         // Build history entry
         final entry = HistoryEntry(

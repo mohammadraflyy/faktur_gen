@@ -63,6 +63,8 @@ class _FakturPageState extends State<FakturPage> {
 
   bool _isLoading = true;
   bool _isDirty = false;
+  // The generated number, so a save can tell it from one the user typed.
+  String? _autoNumber;
 
   // Items live here, not in per-field controllers: typing happens inside
   // the item sheet, so the page only rebuilds when an item is saved.
@@ -91,11 +93,12 @@ class _FakturPageState extends State<FakturPage> {
       // Generating a number bumps the counter, so an edit keeps its own.
       widget.editing
           ? Future.value(widget.initialEntry!.nomorDokumen)
-          : SettingsService.generateInvoiceNumber(prefix: s.invoicePrefix),
+          : SettingsService.nextDocumentNumber(s.invoicePrefix),
       ContactService.loadAll(),
     ]);
     if (mounted) {
       final invNum = results[0] as String;
+      if (!widget.editing) _autoNumber = invNum;
       final contacts = results[1] as List<ContactModel>;
       setState(() {
         _settings = s;
@@ -379,8 +382,8 @@ class _FakturPageState extends State<FakturPage> {
     if (mounted) Navigator.pop(context);
   }
 
-  /// Checks the quota, then stores contact and history.
-  /// False when the paywall blocked it.
+  /// Checks the quota and the number, then stores contact and history.
+  /// False when the paywall blocked it or the number is taken.
   Future<bool> _saveDocument() async {
     final original = widget.editing ? widget.initialEntry : null;
     if (original == null && !await SubscriptionService.canCreateDocument()) {
@@ -388,6 +391,19 @@ class _FakturPageState extends State<FakturPage> {
       return false;
     }
     final faktur = _faktur;
+    if (await HistoryService.isNumberTaken(faktur.nomorFaktur,
+        exceptId: original?.id)) {
+      if (faktur.nomorFaktur != _autoNumber) {
+        _showMessage(tr('doc.number_taken'));
+        return false;
+      }
+      // Another document took the generated number since the form opened.
+      final next =
+          await SettingsService.nextDocumentNumber(_settings.invoicePrefix);
+      _autoNumber = next;
+      _nomorCtrl.text = next;
+      faktur.nomorFaktur = next;
+    }
     await ContactService.saveIfNotExists(
       nama: faktur.namaPembeli,
       npwp: faktur.npwpPembeli,

@@ -485,6 +485,7 @@ const _strings = <String, List<String>>{
   'invoice.notes': ['Catatan', 'Notes'],
   'invoice.make_pdf': ['Buat PDF', 'Create PDF'],
   'invoice.need_number': ['Isi nomor invoice dulu', 'Enter an invoice number first'],
+  'doc.number_taken': ['Nomor ini sudah dipakai dokumen lain', 'This number is already used by another document'],
   'invoice.need_client': ['Isi nama klien dulu', 'Enter the client name first'],
   'invoice.need_item': ['Tambahkan minimal satu item', 'Add at least one item'],
   'invoice.store_missing': ['Nama toko belum diisi. Lengkapi di Pengaturan.', 'Store name is empty. Fill it in Settings.'],
