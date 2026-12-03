@@ -311,7 +311,7 @@ class _DashboardPageState extends State<DashboardPage> {
               ),
             ),
             const SizedBox(width: 12),
-            Text(_currency.format(e.totalAmount),
+            Text(_currency.format(e.remaining),
                 style: theme.textTheme.titleSmall),
           ],
         ),
