@@ -132,6 +132,8 @@ const _strings = <String, List<String>>{
   'history.partial': ['Sebagian', 'Partly paid'],
   'history.remaining': ['Sisa tagihan', 'Remaining'],
   'history.record_payment': ['Catat pembayaran', 'Record payment'],
+  'history.delete_payment': ['Hapus pembayaran', 'Delete payment'],
+  'history.delete_payment_body': ['Hapus pembayaran {amount}? Sisa tagihan akan dihitung ulang.', 'Delete the {amount} payment? The remaining amount will be recalculated.'],
   'history.remind_wa': ['Tagih via WhatsApp', 'Remind on WhatsApp'],
   'history.remind_message': ['Halo {name},\n\nMengingatkan invoice {number} sebesar {amount} yang belum dibayar.\n\nTerima kasih.', 'Hello {name},\n\nA reminder that invoice {number} for {amount} is still unpaid.\n\nThank you.'],
   'history.remind_message_due': ['Halo {name},\n\nMengingatkan invoice {number} sebesar {amount} yang jatuh tempo {date}.\n\nTerima kasih.', 'Hello {name},\n\nA reminder that invoice {number} for {amount} was due on {date}.\n\nThank you.'],

@@ -701,7 +701,8 @@ class _DetailSheetState extends State<_DetailSheet> {
               const Divider(height: 1),
               for (final p in entry.payments)
                 _paymentRow(theme, dateFmt.format(p.date),
-                    currency.format(p.amount)),
+                    currency.format(p.amount),
+                    onDelete: () => _deletePayment(p)),
               if (entry.payments.isNotEmpty)
                 _paymentRow(theme, tr('history.remaining'),
                     currency.format(entry.remaining),
@@ -757,7 +758,7 @@ class _DetailSheetState extends State<_DetailSheet> {
   }
 
   Widget _paymentRow(ThemeData theme, String label, String value,
-      {bool bold = false}) {
+      {bool bold = false, VoidCallback? onDelete}) {
     final style =
         bold ? theme.textTheme.titleSmall : theme.textTheme.bodyMedium;
     return Padding(
@@ -767,6 +768,12 @@ class _DetailSheetState extends State<_DetailSheet> {
           Expanded(child: Text(label, style: style)),
           const SizedBox(width: 12),
           Text(value, style: style),
+          if (onDelete != null)
+            IconButton(
+              onPressed: onDelete,
+              tooltip: tr('history.delete_payment'),
+              icon: const Icon(Icons.delete_outline, size: 20),
+            ),
         ],
       ),
     );
@@ -800,6 +807,40 @@ class _DetailSheetState extends State<_DetailSheet> {
     final total = payments.fold(0.0, (s, p) => s + p.amount);
     final status =
         total >= entry.totalAmount ? PaymentStatus.paid : entry.paymentStatus;
+    await _savePayments(payments, status);
+  }
+
+  Future<void> _deletePayment(InvoicePayment payment) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(tr('history.delete_payment')),
+        content: Text(tr('history.delete_payment_body')
+            .replaceAll('{amount}', currency.format(payment.amount))),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(tr('common.cancel'))),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(tr('common.delete'))),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    final payments = [...entry.payments]..remove(payment);
+    final total = payments.fold(0.0, (s, p) => s + p.amount);
+    // Paid by payments no longer adds up: back to unpaid. A status the
+    // user set by hand without full payments is left alone.
+    final status = total < entry.totalAmount &&
+            entry.paidAmount >= entry.totalAmount
+        ? PaymentStatus.unpaid
+        : entry.paymentStatus;
+    await _savePayments(payments, status);
+  }
+
+  Future<void> _savePayments(
+      List<InvoicePayment> payments, PaymentStatus status) async {
     await widget.onPaymentsChanged?.call(payments, status);
     if (!mounted) return;
     setState(() {
