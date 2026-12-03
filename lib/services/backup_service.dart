@@ -4,6 +4,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'migration_service.dart';
 
 class BackupService {
   static const _kLastAutoBackup = 's_last_auto_backup';
@@ -27,6 +28,14 @@ class BackupService {
     's_templates',
     's_reminders',
     's_template_config',
+    's_catalog',
+    's_recurring_invoices',
+    's_tax_rate',
+    's_currency',
+    's_inv_prefix',
+    's_str_prefix',
+    's_qris_merchant',
+    's_client_numbering',
   ];
 
   static Future<void> export() async {
@@ -74,6 +83,8 @@ class BackupService {
         await prefs.setBool(entry.key, val);
       }
     }
+    // Signed in, the cloud copy wins on the next load, so the backup joins it.
+    await MigrationService.mergeLocalIntoCloud(overwriteSettings: true);
     return true;
   }
 

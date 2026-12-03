@@ -55,7 +55,10 @@ class SettingsService {
         final doc = await FirestoreService.userDoc('settings').get();
         if (doc.exists) {
           final data = doc.data()!;
-          return _fromFirestoreData(data);
+          final settings = _fromFirestoreData(data);
+          // Keeps the local copy current, so a backup holds these settings.
+          await _saveLocal(settings);
+          return settings;
         }
       } catch (e) {
         debugPrint('[SettingsService] Firestore load error: $e');
