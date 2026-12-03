@@ -544,6 +544,7 @@ class _DetailSheet extends StatefulWidget {
 }
 
 class _DetailSheetState extends State<_DetailSheet> {
+  bool _sharing = false;
   late HistoryEntry entry;
   NumberFormat get currency => widget.currency;
   VoidCallback? get onDuplicate => widget.onDuplicate;
@@ -590,6 +591,11 @@ class _DetailSheetState extends State<_DetailSheet> {
                           style: theme.textTheme.titleMedium),
                     ],
                   ),
+                ),
+                IconButton(
+                  onPressed: _sharing ? null : _sharePdf,
+                  icon: const Icon(Icons.share_outlined),
+                  tooltip: tr('history.share_pdf'),
                 ),
                 IconButton(
                   onPressed: () => _handlePrint(context),
@@ -850,12 +856,40 @@ class _DetailSheetState extends State<_DetailSheet> {
   }
 
   Future<void> _handlePrint(BuildContext context) async {
+    final preview = await _preview();
+    if (!context.mounted) return;
+    Navigator.pop(context); // close detail sheet
+    Navigator.push(context, MaterialPageRoute(builder: (_) => preview));
+  }
+
+  Future<void> _sharePdf() async {
+    setState(() => _sharing = true);
+    try {
+      final preview = await _preview();
+      final total = currency.format(entry.totalAmount);
+      final message = entry.docType == DocType.invoice
+          ? tr('done.invoice_message')
+              .replaceAll('{name}', entry.namaKlien)
+              .replaceAll('{number}', entry.nomorDokumen)
+              .replaceAll('{amount}', total)
+          : tr('done.receipt_message')
+              .replaceAll('{number}', entry.nomorDokumen)
+              .replaceAll('{amount}', total);
+      await WhatsAppService.sharePdf(
+        pdfBytes: await preview.buildPdf(preview.initialPageFormat),
+        filename: preview.filename,
+        message: message,
+      );
+    } finally {
+      if (mounted) setState(() => _sharing = false);
+    }
+  }
+
+  Future<PdfPreviewPage> _preview() async {
     final settings = await SettingsService.load();
     final isPro = await SubscriptionService.isPro();
     final logoBytes = settings.logoBytes;
     final signatureBytes = settings.signatureBytes;
-
-    if (!context.mounted) return;
 
     if (entry.docType == DocType.invoice) {
       final faktur = FakturModel(
@@ -882,63 +916,50 @@ class _DetailSheetState extends State<_DetailSheet> {
             .toList(),
         bankAccounts: settings.activeBanks,
       );
-      Navigator.pop(context); // close detail sheet
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) => PdfPreviewPage(
-            title: tr('invoice.preview_title'),
-            filename: 'Invoice_${faktur.nomorFaktur.replaceAll('/', '-')}.pdf',
-            buildPdf: (format) => PdfService.buildBytes(faktur, format,
-                logoBytes: logoBytes,
-                signatureBytes: signatureBytes,
-                templateConfig: settings.templateConfig,
-                showWatermark: !isPro,
-                qrisMerchantId: isPro ? settings.qrisMerchantId : null),
-          ),
-        ),
-      );
-    } else {
-      final struk = StrukModel(
-        nomorStruk: entry.nomorDokumen,
-        tanggal: entry.tanggalDokumen,
-        namaToko: entry.namaToko ?? '',
-        alamatToko: entry.alamatToko ?? '',
-        namaKasir: entry.namaKasir ?? '',
-        diskon: entry.diskon ?? 0,
-        metodeBayar: _parseMetodeBayar(entry.metodeBayar),
-        jumlahBayar: entry.jumlahBayar ?? 0,
-        catatan: entry.catatan,
-        items: entry.items
-            .map((i) => ItemStruk(
-                  nama: i.nama,
-                  kuantitas: i.kuantitas,
-                  satuan: i.satuan,
-                  hargaSatuan: i.hargaSatuan,
-                  diskon: i.diskon,
-                ))
-            .toList(),
-      );
-      Navigator.pop(context); // close detail sheet
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) => PdfPreviewPage(
-            title: tr('history.preview_receipt'),
-            filename: 'Struk_${struk.nomorStruk.replaceAll('/', '-')}.pdf',
-            buildPdf: (format) => StrukPdfService.buildBytes(struk, format,
-                logoBytes: logoBytes,
-                currencySymbol: settings.currencySymbol,
-                currencyLocale: settings.currencyLocale,
-                templateConfig: settings.templateConfig,
-                showWatermark: !isPro),
-            canChangePageFormat: false,
-            initialPageFormat: const PdfPageFormat(226.77, double.infinity,
-                marginAll: 12),
-          ),
-        ),
+      return PdfPreviewPage(
+        title: tr('invoice.preview_title'),
+        filename: 'Invoice_${faktur.nomorFaktur.replaceAll('/', '-')}.pdf',
+        buildPdf: (format) => PdfService.buildBytes(faktur, format,
+            logoBytes: logoBytes,
+            signatureBytes: signatureBytes,
+            templateConfig: settings.templateConfig,
+            showWatermark: !isPro,
+            qrisMerchantId: isPro ? settings.qrisMerchantId : null),
       );
     }
+    final struk = StrukModel(
+      nomorStruk: entry.nomorDokumen,
+      tanggal: entry.tanggalDokumen,
+      namaToko: entry.namaToko ?? '',
+      alamatToko: entry.alamatToko ?? '',
+      namaKasir: entry.namaKasir ?? '',
+      diskon: entry.diskon ?? 0,
+      metodeBayar: _parseMetodeBayar(entry.metodeBayar),
+      jumlahBayar: entry.jumlahBayar ?? 0,
+      catatan: entry.catatan,
+      items: entry.items
+          .map((i) => ItemStruk(
+                nama: i.nama,
+                kuantitas: i.kuantitas,
+                satuan: i.satuan,
+                hargaSatuan: i.hargaSatuan,
+                diskon: i.diskon,
+              ))
+          .toList(),
+    );
+    return PdfPreviewPage(
+      title: tr('history.preview_receipt'),
+      filename: 'Struk_${struk.nomorStruk.replaceAll('/', '-')}.pdf',
+      buildPdf: (format) => StrukPdfService.buildBytes(struk, format,
+          logoBytes: logoBytes,
+          currencySymbol: settings.currencySymbol,
+          currencyLocale: settings.currencyLocale,
+          templateConfig: settings.templateConfig,
+          showWatermark: !isPro),
+      canChangePageFormat: false,
+      initialPageFormat:
+          const PdfPageFormat(226.77, double.infinity, marginAll: 12),
+    );
   }
 
   static MetodeBayar _parseMetodeBayar(String? value) {
