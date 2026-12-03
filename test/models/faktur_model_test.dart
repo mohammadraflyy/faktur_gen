@@ -99,4 +99,16 @@ void main() {
       expect(f.totalTagihan, 269500);
     });
   });
+
+  test('discount comes off before tax', () {
+    final f = FakturModel(
+      items: [ItemFaktur(namaBarang: 'A', kuantitas: 2, hargaSatuan: 500)],
+      taxRate: 10,
+      diskon: 200,
+    );
+    expect(f.subtotal, 1000);
+    expect(f.totalDpp, 800);
+    expect(f.totalPpn, 80);
+    expect(f.totalTagihan, 880);
+  });
 }

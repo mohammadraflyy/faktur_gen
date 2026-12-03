@@ -283,6 +283,7 @@ const _strings = <String, List<String>>{
   // ─── Forms ───────────────────────────────────────────────────────────────
   'form.invoice_title': ['Buat Invoice', 'Create Invoice'],
   'invoice.edit_title': ['Edit Invoice', 'Edit Invoice'],
+  'invoice.discount': ['Diskon', 'Discount'],
   'form.receipt_title': ['Buat Struk', 'Create Receipt'],
   'form.generate_invoice': ['Generate Invoice', 'Generate Invoice'],
   'form.generate_receipt': ['Generate Struk', 'Generate Receipt'],

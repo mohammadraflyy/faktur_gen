@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../main.dart';
@@ -51,6 +52,7 @@ class _FakturPageState extends State<FakturPage> {
   final _alamatPembeliCtrl = TextEditingController();
   final _teleponPembeliCtrl = TextEditingController();
   final _catatanCtrl = TextEditingController();
+  final _diskonCtrl = TextEditingController();
 
   SettingsModel _settings = SettingsModel();
   List<ContactModel> _contacts = [];
@@ -122,6 +124,10 @@ class _FakturPageState extends State<FakturPage> {
           _catatanCtrl.text = entry.catatan;
           _faktur.catatan = entry.catatan;
           _faktur.jatuhTempo = entry.jatuhTempo;
+          _faktur.diskon = entry.diskon ?? 0;
+          if (_faktur.diskon > 0) {
+            _diskonCtrl.text = _faktur.diskon.toInt().toString();
+          }
           if (widget.editing) {
             _faktur.tanggal = entry.tanggalDokumen;
             _faktur.taxRate = entry.taxRate ?? s.taxRate;
@@ -203,6 +209,7 @@ class _FakturPageState extends State<FakturPage> {
     _alamatPembeliCtrl.dispose();
     _teleponPembeliCtrl.dispose();
     _catatanCtrl.dispose();
+    _diskonCtrl.dispose();
     _items.dispose();
     _total.dispose();
     super.dispose();
@@ -311,6 +318,11 @@ class _FakturPageState extends State<FakturPage> {
     }
     if (_items.value.isEmpty) {
       _showMessage(tr('invoice.need_item'));
+      return;
+    }
+    if (_faktur.diskon > _faktur.subtotal) {
+      _showMessage(tr('receipt.discount_too_big'));
+      _showExtrasSheet();
       return;
     }
 
@@ -442,6 +454,7 @@ class _FakturPageState extends State<FakturPage> {
       jatuhTempo: faktur.jatuhTempo,
       taxRate: faktur.taxRate,
       currency: faktur.currency,
+      diskon: faktur.diskon,
     );
     if (original != null) {
       await HistoryService.update(entry);
@@ -589,6 +602,8 @@ class _FakturPageState extends State<FakturPage> {
       _alamatPembeliCtrl.clear();
       _teleponPembeliCtrl.clear();
       _catatanCtrl.clear();
+      _diskonCtrl.clear();
+      _faktur.diskon = 0;
       _faktur.tanggal = DateTime.now();
       _faktur.jatuhTempo = null;
       _faktur.catatan = '';
@@ -1032,7 +1047,7 @@ class _FakturPageState extends State<FakturPage> {
   }
 
   Future<void> _showExtrasSheet() async {
-    final before = _catatanCtrl.text;
+    final before = '${_catatanCtrl.text}|${_diskonCtrl.text}';
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -1067,6 +1082,16 @@ class _FakturPageState extends State<FakturPage> {
                 ),
                 const SizedBox(height: 8),
                 TextField(
+                  controller: _diskonCtrl,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  decoration: InputDecoration(
+                    labelText: tr('invoice.discount'),
+                    prefixText: _settings.currencySymbol,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
                   controller: _catatanCtrl,
                   maxLines: 3,
                   decoration: InputDecoration(labelText: tr('invoice.notes')),
@@ -1082,8 +1107,10 @@ class _FakturPageState extends State<FakturPage> {
       ),
     );
     if (!mounted) return;
+    _faktur.diskon = double.tryParse(_diskonCtrl.text) ?? 0;
+    _recalcTotal();
     setState(() {
-      if (_catatanCtrl.text != before) _isDirty = true;
+      if ('${_catatanCtrl.text}|${_diskonCtrl.text}' != before) _isDirty = true;
     });
   }
 }

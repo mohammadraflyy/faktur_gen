@@ -44,6 +44,7 @@ class FakturModel {
   // Tax & Currency
   double taxRate; // percentage, e.g. 11
   String currency;
+  double diskon; // invoice-level, taken off before tax
 
   FakturModel({
     this.nomorFaktur = '',
@@ -64,11 +65,13 @@ class FakturModel {
     List<BankAccount>? bankAccounts,
     this.taxRate = 11,
     this.currency = 'IDR',
+    this.diskon = 0,
   })  : tanggal = tanggal ?? DateTime.now(),
         items = items ?? [ItemFaktur()],
         bankAccounts = bankAccounts ?? [];
 
-  double get totalDpp => items.fold(0, (sum, item) => sum + item.jumlah);
+  double get subtotal => items.fold(0, (sum, item) => sum + item.jumlah);
+  double get totalDpp => subtotal - diskon;
   double get totalPpn => totalDpp * (taxRate / 100);
   double get totalTagihan => totalDpp + totalPpn;
 }

@@ -802,6 +802,7 @@ class _DetailSheetState extends State<_DetailSheet> {
         catatan: entry.catatan,
         taxRate: entry.taxRate ?? settings.taxRate,
         currency: entry.currency ?? settings.currency,
+        diskon: entry.diskon ?? 0,
         items: entry.items
             .map((i) => ItemFaktur(
                   namaBarang: i.nama,
@@ -952,7 +953,13 @@ class _DetailSheetState extends State<_DetailSheet> {
     }
 
     if (entry.docType == DocType.invoice) {
+      final diskon = entry.diskon ?? 0;
       return [
+        if (diskon > 0 && entry.totalDpp != null) ...[
+          row(tr('history.subtotal'),
+              currency.format(entry.totalDpp! + diskon)),
+          row(tr('history.discount'), '- ${currency.format(diskon)}'),
+        ],
         if (entry.totalDpp != null)
           row(tr('history.dpp'), currency.format(entry.totalDpp!)),
         if (entry.totalPpn != null)

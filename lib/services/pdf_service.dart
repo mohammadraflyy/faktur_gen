@@ -495,6 +495,10 @@ class PdfService {
         width: 220,
         child: pw.Column(
           children: [
+            if (f.diskon > 0) ...[
+              _totalLine('Subtotal', f.subtotal, cur),
+              _totalLine('Diskon', -f.diskon, cur),
+            ],
             _totalLine('DPP', f.totalDpp, cur),
             pw.Divider(color: PdfColors.grey300, height: 8),
             _totalLine('PPN (${f.taxRate % 1 == 0 ? f.taxRate.toInt() : f.taxRate}%)', f.totalPpn, cur),
