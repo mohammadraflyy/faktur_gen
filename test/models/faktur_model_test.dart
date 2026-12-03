@@ -111,4 +111,16 @@ void main() {
     expect(f.totalPpn, 80);
     expect(f.totalTagihan, 880);
   });
+
+  test('PPN rounds to whole rupiah, to cents elsewhere', () {
+    final idr = FakturModel(
+      items: [ItemFaktur(namaBarang: 'A', kuantitas: 1, hargaSatuan: 1005)],
+    );
+    expect(idr.totalPpn, 111);
+    final usd = FakturModel(
+      items: [ItemFaktur(namaBarang: 'A', kuantitas: 1, hargaSatuan: 10.05)],
+      currency: 'USD',
+    );
+    expect(usd.totalPpn, 1.11);
+  });
 }

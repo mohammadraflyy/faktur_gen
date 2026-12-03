@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../models/faktur_model.dart';
 import '../models/history_model.dart';
 import '../models/recurring_invoice_model.dart';
 import 'auth_service.dart';
@@ -96,7 +97,7 @@ class RecurringInvoiceService {
             npwpPembeli: item.contactNpwp,
             teleponPembeli: item.contactPhone,
             totalDpp: subtotal,
-            totalPpn: subtotal * item.taxRate / 100,
+            totalPpn: roundTax(subtotal * item.taxRate / 100, item.currency),
             taxRate: item.taxRate,
             currency: item.currency,
           );
@@ -124,7 +125,7 @@ class RecurringInvoiceService {
   static double calculateTotal(RecurringInvoiceModel item) {
     final subtotal =
         item.items.fold(0.0, (s, i) => s + i.kuantitas * i.hargaSatuan);
-    return subtotal + (subtotal * item.taxRate / 100);
+    return subtotal + roundTax(subtotal * item.taxRate / 100, item.currency);
   }
 
   static Future<List<RecurringInvoiceModel>> _loadLocal() async {

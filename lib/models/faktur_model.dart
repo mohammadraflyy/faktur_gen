@@ -1,5 +1,9 @@
 import 'settings_model.dart';
 
+/// Tax rounded to whole units for IDR, which has no cents, else to cents.
+double roundTax(double v, String currency) =>
+    currency == 'IDR' ? v.roundToDouble() : (v * 100).round() / 100;
+
 class ItemFaktur {
   String namaBarang;
   String deskripsi;
@@ -72,6 +76,6 @@ class FakturModel {
 
   double get subtotal => items.fold(0, (sum, item) => sum + item.jumlah);
   double get totalDpp => subtotal - diskon;
-  double get totalPpn => totalDpp * (taxRate / 100);
+  double get totalPpn => roundTax(totalDpp * (taxRate / 100), currency);
   double get totalTagihan => totalDpp + totalPpn;
 }
