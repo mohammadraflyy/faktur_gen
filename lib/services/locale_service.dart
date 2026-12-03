@@ -545,6 +545,8 @@ const _strings = <String, List<String>>{
   'receipt.exact': ['Uang pas', 'Exact amount'],
   'receipt.change': ['Kembalian', 'Change'],
   'receipt.short': ['Kurang', 'Short by'],
+  'receipt.discount_too_big': ['Diskon melebihi subtotal', 'Discount exceeds the subtotal'],
+  'receipt.cash_short': ['Uang diterima kurang dari total', 'Cash received is less than the total'],
   'receipt.extras': ['Diskon, catatan', 'Discount, notes'],
   'receipt.extras_title': ['Diskon dan catatan', 'Discount and notes'],
   'receipt.discount': ['Diskon', 'Discount'],

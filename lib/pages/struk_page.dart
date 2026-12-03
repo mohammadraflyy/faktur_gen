@@ -394,6 +394,16 @@ class _StrukFormState extends State<_StrukForm> {
       _showMessage(tr('invoice.need_item'));
       return;
     }
+    if (_struk.diskon > _struk.subtotal) {
+      _showMessage(tr('receipt.discount_too_big'));
+      _showExtrasSheet();
+      return;
+    }
+    final change = cashChange(total: _struk.total, paid: _struk.jumlahBayar);
+    if (change != null && change < 0) {
+      _showMessage(tr('receipt.cash_short'));
+      return;
+    }
 
     setState(() => _isGenerating = true);
     final bool saved;
