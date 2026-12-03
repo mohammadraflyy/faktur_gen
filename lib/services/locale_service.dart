@@ -127,6 +127,11 @@ const _strings = <String, List<String>>{
   'history.paid_amount': ['Bayar', 'Paid'],
   'history.change': ['Kembalian', 'Change'],
   'history.payment_status': ['Status pembayaran', 'Payment status'],
+  'history.partial': ['Sebagian', 'Partly paid'],
+  'history.remaining': ['Sisa tagihan', 'Remaining'],
+  'history.record_payment': ['Catat pembayaran', 'Record payment'],
+  'history.payment_amount': ['Jumlah dibayar', 'Amount paid'],
+  'history.payment_date': ['Tanggal bayar', 'Payment date'],
   'history.preview_receipt': ['Preview Struk', 'Receipt Preview'],
 
   // ─── Reminders ───────────────────────────────────────────────────────────

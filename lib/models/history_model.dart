@@ -42,6 +42,23 @@ class HistoryItem {
       );
 }
 
+class InvoicePayment {
+  final double amount;
+  final DateTime date;
+
+  InvoicePayment({required this.amount, required this.date});
+
+  Map<String, dynamic> toMap() => {
+        'amount': amount,
+        'date': date.millisecondsSinceEpoch,
+      };
+
+  factory InvoicePayment.fromMap(Map<String, dynamic> map) => InvoicePayment(
+        amount: (map['amount'] as num?)?.toDouble() ?? 0,
+        date: DateTime.fromMillisecondsSinceEpoch(map['date'] as int? ?? 0),
+      );
+}
+
 class HistoryEntry {
   final String id;
   final DocType docType;
@@ -52,6 +69,14 @@ class HistoryEntry {
   final DateTime createdAt;
   final DateTime? updatedAt;
   PaymentStatus paymentStatus;
+  List<InvoicePayment> payments;
+
+  double get paidAmount => payments.fold(0.0, (s, p) => s + p.amount);
+  // Marked paid by hand counts as settled, whatever was recorded.
+  double get remaining =>
+      paymentStatus == PaymentStatus.paid || paidAmount >= totalAmount
+          ? 0
+          : totalAmount - paidAmount;
 
   // Detail fields
   final List<HistoryItem> items;
@@ -87,6 +112,7 @@ class HistoryEntry {
     required this.createdAt,
     this.updatedAt,
     this.paymentStatus = PaymentStatus.unpaid,
+    this.payments = const [],
     this.items = const [],
     this.catatan = '',
     this.namaPenjual,
@@ -117,6 +143,7 @@ class HistoryEntry {
         'createdAt': createdAt.millisecondsSinceEpoch,
         'updatedAt': updatedAt?.millisecondsSinceEpoch,
         'paymentStatus': paymentStatus.index,
+        'payments': payments.map((p) => p.toMap()).toList(),
         'items': items.map((e) => e.toMap()).toList(),
         'catatan': catatan,
         'namaPenjual': namaPenjual,
@@ -153,6 +180,10 @@ class HistoryEntry {
         paymentStatus: map['paymentStatus'] != null
             ? PaymentStatus.values[map['paymentStatus'] as int]
             : PaymentStatus.unpaid,
+        payments: (map['payments'] as List?)
+                ?.map((e) => InvoicePayment.fromMap(e as Map<String, dynamic>))
+                .toList() ??
+            [],
         items: (map['items'] as List?)
                 ?.map((e) => HistoryItem.fromMap(e as Map<String, dynamic>))
                 .toList() ??

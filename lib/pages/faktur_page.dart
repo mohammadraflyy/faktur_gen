@@ -421,6 +421,7 @@ class _FakturPageState extends State<FakturPage> {
       createdAt: original?.createdAt ?? DateTime.now(),
       updatedAt: original != null ? DateTime.now() : null,
       paymentStatus: original?.paymentStatus ?? PaymentStatus.unpaid,
+      payments: original?.payments ?? const [],
       items: faktur.items
           .map((i) => HistoryItem(
                 nama: i.namaBarang,

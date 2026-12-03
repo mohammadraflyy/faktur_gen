@@ -36,7 +36,7 @@ class DashboardSummary {
         .toList()
       ..sort((a, b) => a.jatuhTempo!.compareTo(b.jatuhTempo!));
     return DashboardSummary._(
-      unpaidTotal: unpaid.fold(0.0, (s, e) => s + e.totalAmount),
+      unpaidTotal: unpaid.fold(0.0, (s, e) => s + e.remaining),
       unpaidCount: unpaid.length,
       overdue: overdue,
       months: [
@@ -46,17 +46,21 @@ class DashboardSummary {
     );
   }
 
-  // Receipts are paid at the counter; invoices count once marked paid.
-  // The paid date is not stored, so createdAt decides the month.
+  // Receipts are paid at the counter. Recorded invoice payments count in
+  // the month they were paid; an invoice only marked paid has no paid
+  // date, so createdAt decides its month.
   static MonthTotal _monthTotal(List<HistoryEntry> entries, DateTime month) {
-    final inMonth = entries
-        .where((e) =>
-            e.createdAt.year == month.year && e.createdAt.month == month.month)
-        .toList();
+    bool isIn(DateTime d) => d.year == month.year && d.month == month.month;
+    final inMonth = entries.where((e) => isIn(e.createdAt)).toList();
     final total = inMonth
-        .where((e) =>
-            e.docType == DocType.struk || e.paymentStatus == PaymentStatus.paid)
-        .fold(0.0, (s, e) => s + e.totalAmount);
+            .where((e) =>
+                e.docType == DocType.struk ||
+                (e.payments.isEmpty && e.paymentStatus == PaymentStatus.paid))
+            .fold(0.0, (s, e) => s + e.totalAmount) +
+        entries
+            .expand((e) => e.payments)
+            .where((p) => isIn(p.date))
+            .fold(0.0, (s, p) => s + p.amount);
     final struks = inMonth.where((e) => e.docType == DocType.struk).length;
     return MonthTotal(month, total,
         invoices: inMonth.length - struks, struks: struks);

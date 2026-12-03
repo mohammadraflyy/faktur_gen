@@ -116,6 +116,26 @@ class HistoryService {
     }
   }
 
+  static Future<void> updatePayments(String id, List<InvoicePayment> payments,
+      PaymentStatus status) async {
+    if (AuthService.isLoggedIn) {
+      FirestoreService.sync(FirestoreService.userCollection('history')
+          .doc(id)
+          .update({
+        'payments': payments.map((p) => p.toMap()).toList(),
+        'paymentStatus': status.index,
+      }));
+    }
+    final entries = await _loadLocal();
+    final idx = entries.indexWhere((e) => e.id == id);
+    if (idx >= 0) {
+      entries[idx]
+        ..payments = payments
+        ..paymentStatus = status;
+      await _saveLocal(entries);
+    }
+  }
+
   static Future<void> clearAll() async {
     if (AuthService.isLoggedIn) {
       final snapshot = await FirestoreService.userCollection('history').get();

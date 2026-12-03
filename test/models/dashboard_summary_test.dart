@@ -8,6 +8,7 @@ HistoryEntry _e({
   double amount = 100,
   DateTime? created,
   DateTime? due,
+  List<InvoicePayment> payments = const [],
 }) {
   final at = created ?? DateTime(2026, 11, 1);
   return HistoryEntry(
@@ -20,6 +21,7 @@ HistoryEntry _e({
     createdAt: at,
     paymentStatus: status,
     jatuhTempo: due,
+    payments: payments,
   );
 }
 
@@ -87,5 +89,22 @@ void main() {
     expect(s.months.first.month, DateTime(2026, 8));
     expect(s.lastMonth.month, DateTime(2026, 12));
     expect(s.lastMonth.total, 40);
+  });
+
+  test('partly paid invoice: remaining is unpaid, payments count when paid',
+      () {
+    final s = DashboardSummary.from([
+      _e(
+        amount: 1000,
+        created: DateTime(2026, 10, 5),
+        payments: [
+          InvoicePayment(amount: 300, date: DateTime(2026, 10, 6)),
+          InvoicePayment(amount: 200, date: DateTime(2026, 11, 2)),
+        ],
+      ),
+    ], now);
+    expect(s.unpaidTotal, 500);
+    expect(s.lastMonth.total, 300);
+    expect(s.thisMonth.total, 200);
   });
 }

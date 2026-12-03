@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import '../main.dart';
@@ -254,6 +255,10 @@ class _HistoryPageState extends State<HistoryPage>
           await HistoryService.updateStatus(entry.id, status);
           await _load();
         },
+        onPaymentsChanged: (payments, status) async {
+          await HistoryService.updatePayments(entry.id, payments, status);
+          await _load();
+        },
       ),
     );
   }
@@ -504,6 +509,10 @@ class _HistoryPageState extends State<HistoryPage>
       return StatusLabel(
           text: trN('history.days_late', late), color: AppColors.errorFor(b));
     }
+    if (e.paidAmount > 0) {
+      return StatusLabel(
+          text: tr('history.partial'), color: AppColors.warningFor(b));
+    }
     return StatusLabel(
         text: tr('history.unpaid'), color: AppColors.warningFor(b));
   }
@@ -517,6 +526,8 @@ class _DetailSheet extends StatefulWidget {
   final VoidCallback? onDuplicate;
   final VoidCallback? onEdit;
   final Future<void> Function(PaymentStatus)? onStatusChanged;
+  final Future<void> Function(List<InvoicePayment>, PaymentStatus)?
+      onPaymentsChanged;
 
   const _DetailSheet({
     required this.entry,
@@ -524,6 +535,7 @@ class _DetailSheet extends StatefulWidget {
     this.onDuplicate,
     this.onEdit,
     this.onStatusChanged,
+    this.onPaymentsChanged,
   });
 
   @override
@@ -686,6 +698,22 @@ class _DetailSheetState extends State<_DetailSheet> {
                 ),
               ),
               const Divider(height: 1),
+              for (final p in entry.payments)
+                _paymentRow(theme, dateFmt.format(p.date),
+                    currency.format(p.amount)),
+              if (entry.payments.isNotEmpty)
+                _paymentRow(theme, tr('history.remaining'),
+                    currency.format(entry.remaining),
+                    bold: true),
+              if (!paid)
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton.icon(
+                    onPressed: _recordPayment,
+                    icon: const Icon(Icons.add, size: 18),
+                    label: Text(tr('history.record_payment')),
+                  ),
+                ),
             ],
 
             const SizedBox(height: 24),
@@ -716,6 +744,41 @@ class _DetailSheetState extends State<_DetailSheet> {
         );
       },
     );
+  }
+
+  Widget _paymentRow(ThemeData theme, String label, String value,
+      {bool bold = false}) {
+    final style =
+        bold ? theme.textTheme.titleSmall : theme.textTheme.bodyMedium;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        children: [
+          Expanded(child: Text(label, style: style)),
+          const SizedBox(width: 12),
+          Text(value, style: style),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _recordPayment() async {
+    final payment = await showDialog<InvoicePayment>(
+      context: context,
+      builder: (_) => _PaymentDialog(
+          remaining: entry.remaining, symbol: currency.currencySymbol),
+    );
+    if (payment == null) return;
+    final payments = [...entry.payments, payment];
+    final total = payments.fold(0.0, (s, p) => s + p.amount);
+    final status =
+        total >= entry.totalAmount ? PaymentStatus.paid : entry.paymentStatus;
+    await widget.onPaymentsChanged?.call(payments, status);
+    if (!mounted) return;
+    setState(() {
+      entry.payments = payments;
+      entry.paymentStatus = status;
+    });
   }
 
   Future<void> _handlePrint(BuildContext context) async {
@@ -919,4 +982,78 @@ class _DetailSheetState extends State<_DetailSheet> {
   String _fmtQty(double v) => v == v.roundToDouble()
       ? v.toInt().toString()
       : v.toStringAsFixed(2);
+}
+
+class _PaymentDialog extends StatefulWidget {
+  final double remaining;
+  final String symbol;
+
+  const _PaymentDialog({required this.remaining, required this.symbol});
+
+  @override
+  State<_PaymentDialog> createState() => _PaymentDialogState();
+}
+
+class _PaymentDialogState extends State<_PaymentDialog> {
+  late final _amountCtrl =
+      TextEditingController(text: widget.remaining.round().toString());
+  var _date = DateTime.now();
+
+  @override
+  void dispose() {
+    _amountCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final locale = LocaleService.isEn ? 'en_US' : 'id_ID';
+    final amount = double.tryParse(_amountCtrl.text) ?? 0;
+    return AlertDialog(
+      title: Text(tr('history.record_payment')),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            controller: _amountCtrl,
+            autofocus: true,
+            keyboardType: TextInputType.number,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            decoration: InputDecoration(
+              labelText: tr('history.payment_amount'),
+              prefixText: widget.symbol,
+            ),
+            onChanged: (_) => setState(() {}),
+          ),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(tr('history.payment_date')),
+            subtitle: Text(DateFormat('dd MMMM yyyy', locale).format(_date)),
+            trailing: const Icon(Icons.calendar_today_outlined, size: 20),
+            onTap: () async {
+              final picked = await showDatePicker(
+                context: context,
+                initialDate: _date,
+                firstDate: DateTime(2020),
+                lastDate: DateTime.now(),
+              );
+              if (picked != null) setState(() => _date = picked);
+            },
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(tr('common.cancel'))),
+        TextButton(
+          onPressed: amount > 0
+              ? () => Navigator.pop(
+                  context, InvoicePayment(amount: amount, date: _date))
+              : null,
+          child: Text(tr('common.save')),
+        ),
+      ],
+    );
+  }
 }
