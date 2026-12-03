@@ -14,6 +14,7 @@ import '../services/history_service.dart';
 import '../services/pdf_service.dart';
 import '../services/settings_service.dart';
 import '../services/struk_pdf_service.dart';
+import '../services/subscription_service.dart';
 import '../pages/pdf_preview_page.dart';
 import '../pages/faktur_page.dart';
 import '../pages/struk_page.dart';
@@ -719,6 +720,7 @@ class _DetailSheetState extends State<_DetailSheet> {
 
   Future<void> _handlePrint(BuildContext context) async {
     final settings = await SettingsService.load();
+    final isPro = await SubscriptionService.isPro();
     final logoBytes = settings.logoBytes;
     final signatureBytes = settings.signatureBytes;
 
@@ -758,7 +760,9 @@ class _DetailSheetState extends State<_DetailSheet> {
             buildPdf: (format) => PdfService.buildBytes(faktur, format,
                 logoBytes: logoBytes,
                 signatureBytes: signatureBytes,
-                templateConfig: settings.templateConfig),
+                templateConfig: settings.templateConfig,
+                showWatermark: !isPro,
+                qrisMerchantId: isPro ? settings.qrisMerchantId : null),
           ),
         ),
       );
@@ -794,7 +798,8 @@ class _DetailSheetState extends State<_DetailSheet> {
                 logoBytes: logoBytes,
                 currencySymbol: settings.currencySymbol,
                 currencyLocale: settings.currencyLocale,
-                templateConfig: settings.templateConfig),
+                templateConfig: settings.templateConfig,
+                showWatermark: !isPro),
             canChangePageFormat: false,
             initialPageFormat: const PdfPageFormat(226.77, double.infinity,
                 marginAll: 12),
