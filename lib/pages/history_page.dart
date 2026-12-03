@@ -740,6 +740,7 @@ class _DetailSheetState extends State<_DetailSheet> {
         items: entry.items
             .map((i) => ItemFaktur(
                   namaBarang: i.nama,
+                  deskripsi: i.deskripsi,
                   kuantitas: i.kuantitas,
                   satuan: i.satuan,
                   hargaSatuan: i.hargaSatuan,
@@ -847,6 +848,8 @@ class _DetailSheetState extends State<_DetailSheet> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(item.nama, style: theme.textTheme.bodyLarge),
+                if (item.deskripsi.isNotEmpty)
+                  Text(item.deskripsi, style: theme.textTheme.bodySmall),
                 const SizedBox(height: 2),
                 Text(
                   '${_fmtQty(item.kuantitas)} ${item.satuan} × '

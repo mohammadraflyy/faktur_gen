@@ -127,6 +127,7 @@ class _FakturPageState extends State<FakturPage> {
           _items.value = entry.items
               .map((i) => ItemFaktur(
                     namaBarang: i.nama,
+                    deskripsi: i.deskripsi,
                     kuantitas: i.kuantitas,
                     satuan: i.satuan,
                     hargaSatuan: i.hargaSatuan,
@@ -407,6 +408,7 @@ class _FakturPageState extends State<FakturPage> {
       items: faktur.items
           .map((i) => HistoryItem(
                 nama: i.namaBarang,
+                deskripsi: i.deskripsi,
                 kuantitas: i.kuantitas,
                 satuan: i.satuan,
                 hargaSatuan: i.hargaSatuan,
