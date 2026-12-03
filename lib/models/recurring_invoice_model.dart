@@ -9,6 +9,8 @@ class RecurringInvoiceModel {
   String contactNpwp;
   RepeatInterval interval;
   DateTime nextDate;
+  // The day of month chosen, so the 31st survives a 30-day month.
+  int anchorDay;
   DateTime? lastGenerated;
   bool isActive;
   String catatan;
@@ -30,6 +32,7 @@ class RecurringInvoiceModel {
     this.contactNpwp = '',
     required this.interval,
     required this.nextDate,
+    int? anchorDay,
     this.lastGenerated,
     this.isActive = true,
     this.catatan = '',
@@ -38,16 +41,21 @@ class RecurringInvoiceModel {
     this.taxRate = 11,
     this.items = const [],
     DateTime? createdAt,
-  }) : createdAt = createdAt ?? DateTime.now();
+  })  : anchorDay = anchorDay ?? nextDate.day,
+        createdAt = createdAt ?? DateTime.now();
 
   void advanceToNext() {
     lastGenerated = nextDate;
     final months = interval.months;
+    if (months == 0) {
+      // A one-off never comes due again, so the catch-up loop ends.
+      isActive = false;
+      return;
+    }
+    final month = nextDate.month + months;
+    final lastDay = DateTime(nextDate.year, month + 1, 0).day;
     nextDate = DateTime(
-      nextDate.year,
-      nextDate.month + months,
-      nextDate.day,
-    );
+        nextDate.year, month, anchorDay < lastDay ? anchorDay : lastDay);
   }
 
   bool get isDue =>
@@ -65,6 +73,7 @@ class RecurringInvoiceModel {
         'contactNpwp': contactNpwp,
         'interval': interval.index,
         'nextDate': nextDate.millisecondsSinceEpoch,
+        'anchorDay': anchorDay,
         'lastGenerated': lastGenerated?.millisecondsSinceEpoch,
         'isActive': isActive,
         'catatan': catatan,
@@ -86,6 +95,7 @@ class RecurringInvoiceModel {
         interval: RepeatInterval.values[map['interval'] as int? ?? 1],
         nextDate:
             DateTime.fromMillisecondsSinceEpoch(map['nextDate'] as int),
+        anchorDay: map['anchorDay'] as int?,
         lastGenerated: map['lastGenerated'] != null
             ? DateTime.fromMillisecondsSinceEpoch(map['lastGenerated'] as int)
             : null,

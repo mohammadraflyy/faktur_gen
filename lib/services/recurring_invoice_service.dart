@@ -61,50 +61,57 @@ class RecurringInvoiceService {
     final generated = <HistoryEntry>[];
 
     for (final item in items) {
-      if (!item.isDue) continue;
+      // Loops so every period missed while the app was closed is billed.
+      while (item.isDue) {
+        try {
+          // Generate invoice number
+          final invoiceNumber =
+              await SettingsService.nextDocumentNumber(item.invoicePrefix);
 
-      try {
-        // Generate invoice number
-        final invoiceNumber =
-            await SettingsService.nextDocumentNumber(item.invoicePrefix);
+          final subtotal =
+              item.items.fold(0.0, (s, i) => s + i.kuantitas * i.hargaSatuan);
+          final entry = HistoryEntry(
+            // One id per period, so a re-run overwrites instead of duplicating.
+            id: '${item.id}-${item.nextDate.millisecondsSinceEpoch}',
+            docType: DocType.invoice,
+            nomorDokumen: invoiceNumber,
+            namaKlien: item.contactName,
+            totalAmount: calculateTotal(item),
+            tanggalDokumen: item.nextDate,
+            createdAt: DateTime.now(),
+            items: item.items
+                .map((i) => HistoryItem(
+                      nama: i.nama,
+                      kuantitas: i.kuantitas,
+                      satuan: i.satuan,
+                      hargaSatuan: i.hargaSatuan,
+                      subtotal: i.kuantitas * i.hargaSatuan,
+                    ))
+                .toList(),
+            catatan: item.catatan,
+            alamatPembeli: item.contactAddress,
+            npwpPembeli: item.contactNpwp,
+            teleponPembeli: item.contactPhone,
+            totalDpp: subtotal,
+            totalPpn: subtotal * item.taxRate / 100,
+            taxRate: item.taxRate,
+            currency: item.currency,
+          );
 
-        // Build history entry
-        final entry = HistoryEntry(
-          id: DateTime.now().millisecondsSinceEpoch.toString(),
-          docType: DocType.invoice,
-          nomorDokumen: invoiceNumber,
-          namaKlien: item.contactName,
-          totalAmount: calculateTotal(item),
-          tanggalDokumen: item.nextDate,
-          createdAt: DateTime.now(),
-          items: item.items
-              .map((i) => HistoryItem(
-                    nama: i.nama,
-                    kuantitas: i.kuantitas,
-                    satuan: i.satuan,
-                    hargaSatuan: i.hargaSatuan,
-                    subtotal: i.kuantitas * i.hargaSatuan,
-                  ))
-              .toList(),
-          catatan: item.catatan,
-          alamatPembeli: item.contactAddress,
-          npwpPembeli: item.contactNpwp,
-          taxRate: item.taxRate,
-          currency: item.currency,
-        );
+          await HistoryService.add(entry);
+          generated.add(entry);
 
-        await HistoryService.add(entry);
-        generated.add(entry);
+          // Advance to next date
+          item.advanceToNext();
+          await save(item);
 
-        // Advance to next date
-        item.advanceToNext();
-        await save(item);
-
-        debugPrint(
-            '[RecurringInvoiceService] Generated invoice $invoiceNumber for ${item.contactName}');
-      } catch (e) {
-        debugPrint(
-            '[RecurringInvoiceService] Error generating for ${item.contactName}: $e');
+          debugPrint(
+              '[RecurringInvoiceService] Generated invoice $invoiceNumber for ${item.contactName}');
+        } catch (e) {
+          debugPrint(
+              '[RecurringInvoiceService] Error generating for ${item.contactName}: $e');
+          break;
+        }
       }
     }
 
