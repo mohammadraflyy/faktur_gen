@@ -246,7 +246,7 @@ class SettingsService {
           'qrisMerchantId': s.qrisMerchantId,
           'useClientNumbering': s.useClientNumbering,
         };
-        await FirestoreService.userDoc('settings').set(data);
+        FirestoreService.sync(FirestoreService.userDoc('settings').set(data));
       } catch (e) {
         debugPrint('[SettingsService] Firestore save error: $e');
       }

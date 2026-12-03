@@ -33,9 +33,9 @@ class ReminderService {
 
   static Future<void> add(ReminderModel reminder) async {
     if (AuthService.isLoggedIn) {
-      await FirestoreService.userCollection('reminders')
+      FirestoreService.sync(FirestoreService.userCollection('reminders')
           .doc(reminder.id)
-          .set(reminder.toMap());
+          .set(reminder.toMap()));
     }
     final list = await _loadLocal();
     list.add(reminder);
@@ -45,9 +45,9 @@ class ReminderService {
 
   static Future<void> update(ReminderModel reminder) async {
     if (AuthService.isLoggedIn) {
-      await FirestoreService.userCollection('reminders')
+      FirestoreService.sync(FirestoreService.userCollection('reminders')
           .doc(reminder.id)
-          .set(reminder.toMap());
+          .set(reminder.toMap()));
     }
     final list = await _loadLocal();
     final idx = list.indexWhere((r) => r.id == reminder.id);
@@ -75,9 +75,9 @@ class ReminderService {
       list[idx] = reminder;
       await _persistLocal(list);
       if (AuthService.isLoggedIn) {
-        await FirestoreService.userCollection('reminders')
+        FirestoreService.sync(FirestoreService.userCollection('reminders')
             .doc(id)
-            .set(reminder.toMap());
+            .set(reminder.toMap()));
       }
       await NotificationService.scheduleReminder(reminder);
     } else {
@@ -85,16 +85,16 @@ class ReminderService {
       list[idx] = reminder;
       await _persistLocal(list);
       if (AuthService.isLoggedIn) {
-        await FirestoreService.userCollection('reminders')
+        FirestoreService.sync(FirestoreService.userCollection('reminders')
             .doc(id)
-            .update({'status': status.index});
+            .update({'status': status.index}));
       }
     }
   }
 
   static Future<void> delete(String id) async {
     if (AuthService.isLoggedIn) {
-      await FirestoreService.userCollection('reminders').doc(id).delete();
+      FirestoreService.sync(FirestoreService.userCollection('reminders').doc(id).delete());
     }
     final list = await _loadLocal();
     final idx = list.indexWhere((r) => r.id == id);

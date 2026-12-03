@@ -29,9 +29,9 @@ class RecurringInvoiceService {
 
   static Future<void> save(RecurringInvoiceModel item) async {
     if (AuthService.isLoggedIn) {
-      await FirestoreService.userCollection('recurring_invoices')
+      FirestoreService.sync(FirestoreService.userCollection('recurring_invoices')
           .doc(item.id)
-          .set(item.toMap());
+          .set(item.toMap()));
     }
     final items = await _loadLocal();
     final idx = items.indexWhere((i) => i.id == item.id);
@@ -45,9 +45,9 @@ class RecurringInvoiceService {
 
   static Future<void> delete(String id) async {
     if (AuthService.isLoggedIn) {
-      await FirestoreService.userCollection('recurring_invoices')
+      FirestoreService.sync(FirestoreService.userCollection('recurring_invoices')
           .doc(id)
-          .delete();
+          .delete());
     }
     final items = await _loadLocal();
     items.removeWhere((i) => i.id == id);

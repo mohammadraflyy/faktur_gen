@@ -28,9 +28,9 @@ class HistoryService {
 
   static Future<void> add(HistoryEntry entry) async {
     if (AuthService.isLoggedIn) {
-      await FirestoreService.userCollection('history')
+      FirestoreService.sync(FirestoreService.userCollection('history')
           .doc(entry.id)
-          .set(entry.toMap());
+          .set(entry.toMap()));
     }
     final entries = await _loadLocal();
     entries.insert(0, entry);
@@ -39,9 +39,9 @@ class HistoryService {
 
   static Future<void> update(HistoryEntry entry) async {
     if (AuthService.isLoggedIn) {
-      await FirestoreService.userCollection('history')
+      FirestoreService.sync(FirestoreService.userCollection('history')
           .doc(entry.id)
-          .set(entry.toMap());
+          .set(entry.toMap()));
     }
     final entries = await _loadLocal();
     final idx = entries.indexWhere((e) => e.id == entry.id);
@@ -55,7 +55,7 @@ class HistoryService {
 
   static Future<void> delete(String id) async {
     if (AuthService.isLoggedIn) {
-      await FirestoreService.userCollection('history').doc(id).delete();
+      FirestoreService.sync(FirestoreService.userCollection('history').doc(id).delete());
     }
     final entries = await _loadLocal();
     entries.removeWhere((e) => e.id == id);
@@ -64,9 +64,9 @@ class HistoryService {
 
   static Future<void> updateStatus(String id, PaymentStatus status) async {
     if (AuthService.isLoggedIn) {
-      await FirestoreService.userCollection('history')
+      FirestoreService.sync(FirestoreService.userCollection('history')
           .doc(id)
-          .update({'paymentStatus': status.index});
+          .update({'paymentStatus': status.index}));
     }
     final entries = await _loadLocal();
     final idx = entries.indexWhere((e) => e.id == id);

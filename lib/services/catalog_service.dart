@@ -27,9 +27,9 @@ class CatalogService {
 
   static Future<void> save(CatalogItem item) async {
     if (AuthService.isLoggedIn) {
-      await FirestoreService.userCollection('catalog')
+      FirestoreService.sync(FirestoreService.userCollection('catalog')
           .doc(item.id)
-          .set(item.toMap());
+          .set(item.toMap()));
     }
     final items = await _loadLocal();
     final idx = items.indexWhere((c) => c.id == item.id);
@@ -43,7 +43,7 @@ class CatalogService {
 
   static Future<void> delete(String id) async {
     if (AuthService.isLoggedIn) {
-      await FirestoreService.userCollection('catalog').doc(id).delete();
+      FirestoreService.sync(FirestoreService.userCollection('catalog').doc(id).delete());
     }
     final items = await _loadLocal();
     items.removeWhere((c) => c.id == id);

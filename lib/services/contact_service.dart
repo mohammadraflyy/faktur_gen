@@ -27,9 +27,9 @@ class ContactService {
 
   static Future<void> save(ContactModel contact) async {
     if (AuthService.isLoggedIn) {
-      await FirestoreService.userCollection('contacts')
+      FirestoreService.sync(FirestoreService.userCollection('contacts')
           .doc(contact.id)
-          .set(contact.toMap());
+          .set(contact.toMap()));
     }
     final contacts = await _loadLocal();
     final idx = contacts.indexWhere((c) => c.id == contact.id);
@@ -66,7 +66,7 @@ class ContactService {
 
   static Future<void> delete(String id) async {
     if (AuthService.isLoggedIn) {
-      await FirestoreService.userCollection('contacts').doc(id).delete();
+      FirestoreService.sync(FirestoreService.userCollection('contacts').doc(id).delete());
     }
     final contacts = await _loadLocal();
     contacts.removeWhere((c) => c.id == id);

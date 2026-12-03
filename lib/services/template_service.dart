@@ -25,9 +25,9 @@ class TemplateService {
 
   static Future<void> save(TemplateModel template) async {
     if (AuthService.isLoggedIn) {
-      await FirestoreService.userCollection('templates')
+      FirestoreService.sync(FirestoreService.userCollection('templates')
           .doc(template.id)
-          .set(template.toMap());
+          .set(template.toMap()));
     }
     final templates = await _loadLocal();
     final idx = templates.indexWhere((t) => t.id == template.id);
@@ -41,7 +41,7 @@ class TemplateService {
 
   static Future<void> delete(String id) async {
     if (AuthService.isLoggedIn) {
-      await FirestoreService.userCollection('templates').doc(id).delete();
+      FirestoreService.sync(FirestoreService.userCollection('templates').doc(id).delete());
     }
     final templates = await _loadLocal();
     templates.removeWhere((t) => t.id == id);

@@ -49,11 +49,8 @@ class SubscriptionService {
   static Future<void> _save(SubscriptionModel model) async {
     await _saveLocal(model);
     if (AuthService.isLoggedIn) {
-      try {
-        await FirestoreService.metaDoc('subscription').set(model.toMap());
-      } catch (e) {
-        debugPrint('[SubscriptionService] Firestore save error: $e');
-      }
+      FirestoreService.sync(
+          FirestoreService.metaDoc('subscription').set(model.toMap()));
     }
   }
 
