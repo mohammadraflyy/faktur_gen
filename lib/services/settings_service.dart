@@ -32,9 +32,10 @@ class SettingsService {
   /// One past the highest number for [prefix] today in history, so opening
   /// a form never uses a number up and an abandoned form leaves no gap.
   static Future<String> nextDocumentNumber(String prefix) async {
-    final history = await HistoryService.load();
-    return nextNumber(
-        prefix, history.map((e) => e.nomorDokumen), DateTime.now());
+    final now = DateTime.now();
+    final used = await HistoryService.numbersStartingWith(
+        '$prefix-${DateFormat('yyyyMMdd').format(now)}-');
+    return nextNumber(prefix, used, now);
   }
 
   @visibleForTesting

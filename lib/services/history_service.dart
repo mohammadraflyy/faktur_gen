@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/history_model.dart';
 import 'auth_service.dart';
@@ -54,9 +55,42 @@ class HistoryService {
   }
 
   /// Whether another entry than [exceptId] already uses [nomor].
+  /// Queried rather than loading all history, which grows without bound.
   static Future<bool> isNumberTaken(String nomor, {String? exceptId}) async {
-    final entries = await load();
+    if (AuthService.isLoggedIn) {
+      try {
+        final snapshot = await FirestoreService.userCollection('history')
+            .where('nomorDokumen', isEqualTo: nomor)
+            .get();
+        return snapshot.docs.any((d) => d.id != exceptId);
+      } catch (e) {
+        debugPrint('[History] number check failed: $e');
+      }
+    }
+    final entries = await _loadLocal();
     return entries.any((e) => e.nomorDokumen == nomor && e.id != exceptId);
+  }
+
+  /// Document numbers that start with [prefix].
+  static Future<List<String>> numbersStartingWith(String prefix) async {
+    if (AuthService.isLoggedIn) {
+      try {
+        final snapshot = await FirestoreService.userCollection('history')
+            .where('nomorDokumen', isGreaterThanOrEqualTo: prefix)
+            .where('nomorDokumen', isLessThan: '$prefix\uf8ff')
+            .get();
+        return [
+          for (final d in snapshot.docs) d.data()['nomorDokumen'] as String
+        ];
+      } catch (e) {
+        debugPrint('[History] number query failed: $e');
+      }
+    }
+    final entries = await _loadLocal();
+    return [
+      for (final e in entries)
+        if (e.nomorDokumen.startsWith(prefix)) e.nomorDokumen
+    ];
   }
 
   static Future<void> delete(String id) async {
