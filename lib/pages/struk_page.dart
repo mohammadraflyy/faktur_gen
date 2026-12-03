@@ -44,11 +44,14 @@ ThemeData _strukTheme(ThemeData base) {
 
 class StrukPage extends StatelessWidget {
   final HistoryEntry? initialEntry;
+  // Saves over [initialEntry] instead of creating a new receipt.
+  final bool editing;
   final List<ReminderItem>? reminderItems;
   final String? reminderContactName;
   const StrukPage({
     super.key,
     this.initialEntry,
+    this.editing = false,
     this.reminderItems,
     this.reminderContactName,
   });
@@ -60,6 +63,7 @@ class StrukPage extends StatelessWidget {
         data: _strukTheme(Theme.of(context)),
         child: _StrukForm(
           initialEntry: initialEntry,
+          editing: editing,
           reminderItems: reminderItems,
           reminderContactName: reminderContactName,
         ),
@@ -68,10 +72,12 @@ class StrukPage extends StatelessWidget {
 
 class _StrukForm extends StatefulWidget {
   final HistoryEntry? initialEntry;
+  final bool editing;
   final List<ReminderItem>? reminderItems;
   final String? reminderContactName;
   const _StrukForm({
     this.initialEntry,
+    this.editing = false,
     this.reminderItems,
     this.reminderContactName,
   });
@@ -135,7 +141,9 @@ class _StrukFormState extends State<_StrukForm> {
 
   Future<void> _loadSettings() async {
     final s = await SettingsService.load();
-    final nomorStruk = await SettingsService.nextDocumentNumber(s.strukPrefix);
+    final nomorStruk = widget.editing
+        ? widget.initialEntry!.nomorDokumen
+        : await SettingsService.nextDocumentNumber(s.strukPrefix);
     if (!mounted) return;
     setState(() {
       _settings = s;
@@ -143,11 +151,12 @@ class _StrukFormState extends State<_StrukForm> {
       _struk.alamatToko = s.alamat;
       _struk.teleponToko = s.telepon;
       _nomorCtrl.text = nomorStruk;
-      _autoNumber = nomorStruk;
+      if (!widget.editing) _autoNumber = nomorStruk;
 
       final entry = widget.initialEntry;
       final reminderItems = widget.reminderItems;
       if (entry != null) {
+        if (widget.editing) _struk.tanggal = entry.tanggalDokumen;
         _kasirCtrl.text = entry.namaKasir ?? '';
         _struk.diskon = entry.diskon ?? 0;
         _diskonCtrl.text =
@@ -423,12 +432,14 @@ class _StrukFormState extends State<_StrukForm> {
   /// Checks the quota and the number, then stores the history entry.
   /// False when the paywall blocked it or the number is taken.
   Future<bool> _saveDocument() async {
-    if (!await SubscriptionService.canCreateDocument()) {
+    final original = widget.editing ? widget.initialEntry : null;
+    if (original == null && !await SubscriptionService.canCreateDocument()) {
       if (mounted) showPaywallSheet(context);
       return false;
     }
     final struk = _struk;
-    if (await HistoryService.isNumberTaken(struk.nomorStruk)) {
+    if (await HistoryService.isNumberTaken(struk.nomorStruk,
+        exceptId: original?.id)) {
       if (struk.nomorStruk != _autoNumber) {
         _showMessage(tr('doc.number_taken'));
         return false;
@@ -439,14 +450,15 @@ class _StrukFormState extends State<_StrukForm> {
       _nomorCtrl.text = next;
       struk.nomorStruk = next;
     }
-    await HistoryService.add(HistoryEntry(
-      id: DateTime.now().millisecondsSinceEpoch.toString(),
+    final entry = HistoryEntry(
+      id: original?.id ?? DateTime.now().millisecondsSinceEpoch.toString(),
       docType: DocType.struk,
       nomorDokumen: struk.nomorStruk,
       namaKlien: struk.namaKasir,
       totalAmount: struk.total,
       tanggalDokumen: struk.tanggal,
-      createdAt: DateTime.now(),
+      createdAt: original?.createdAt ?? DateTime.now(),
+      updatedAt: original != null ? DateTime.now() : null,
       items: struk.items
           .map((i) => HistoryItem(
                 nama: i.nama,
@@ -465,8 +477,13 @@ class _StrukFormState extends State<_StrukForm> {
       metodeBayar: struk.metodeBayar.label,
       jumlahBayar: struk.jumlahBayar,
       kembalian: struk.kembalian,
-    ));
-    await SubscriptionService.incrementDocCount();
+    );
+    if (original != null) {
+      await HistoryService.update(entry);
+    } else {
+      await HistoryService.add(entry);
+      await SubscriptionService.incrementDocCount();
+    }
     _isDirty = false;
     return true;
   }
@@ -581,12 +598,15 @@ class _StrukFormState extends State<_StrukForm> {
       },
       child: Scaffold(
         appBar: AppBar(
+          title: widget.editing ? Text(tr('receipt.edit_title')) : null,
           actions: [
-            IconButton(
-              icon: const Icon(Icons.refresh),
-              tooltip: tr('invoice.reset_form'),
-              onPressed: _resetForm,
-            ),
+            // Reset clears the number and date an edit has to keep.
+            if (!widget.editing)
+              IconButton(
+                icon: const Icon(Icons.refresh),
+                tooltip: tr('invoice.reset_form'),
+                onPressed: _resetForm,
+              ),
           ],
         ),
         body: ListView(

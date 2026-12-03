@@ -234,7 +234,9 @@ class _HistoryPageState extends State<HistoryPage>
     await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => FakturPage(initialEntry: entry, editing: true),
+        builder: (_) => entry.docType == DocType.invoice
+            ? FakturPage(initialEntry: entry, editing: true)
+            : StrukPage(initialEntry: entry, editing: true),
       ),
     );
     if (mounted) _load();
@@ -249,9 +251,7 @@ class _HistoryPageState extends State<HistoryPage>
         entry: entry,
         currency: _currency,
         onDuplicate: () => _duplicateEntry(entry),
-        onEdit: entry.docType == DocType.invoice
-            ? () => _editEntry(entry)
-            : null,
+        onEdit: () => _editEntry(entry),
         onStatusChanged: (status) async {
           await HistoryService.updateStatus(entry.id, status);
           await _load();
@@ -735,7 +735,8 @@ class _DetailSheetState extends State<_DetailSheet> {
                   widget.onEdit!();
                 },
                 icon: const Icon(Icons.edit_outlined, size: 18),
-                label: Text(tr('history.edit')),
+                label: Text(
+                    tr(isInvoice ? 'history.edit' : 'history.edit_receipt')),
               ),
               const SizedBox(height: 12),
             ],

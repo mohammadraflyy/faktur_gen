@@ -88,6 +88,8 @@ const _strings = <String, List<String>>{
   'history.export_fail': ['Gagal export', 'Export failed'],
   'history.duplicate': ['Buat Ulang Dokumen', 'Duplicate Document'],
   'history.edit': ['Edit Invoice', 'Edit Invoice'],
+  'history.edit_receipt': ['Edit Struk', 'Edit Receipt'],
+  'receipt.edit_title': ['Edit Struk', 'Edit Receipt'],
   'history.edit_paid_title': ['Invoice sudah lunas', 'Invoice already paid'],
   'history.edit_paid_body': ['Klien sudah membayar invoice ini. Kalau totalnya diubah, tidak akan cocok lagi dengan yang dibayar. Tetap edit?', 'Your client already paid this invoice. If you change the total, it will no longer match what they paid. Edit anyway?'],
   'history.tap_to_change': ['Tap untuk ubah', 'Tap to change'],
