@@ -79,6 +79,14 @@ class _InvoiceSettingsSubPageState extends State<InvoiceSettingsSubPage>
               Expanded(child: buildField(controller: _strPrefixCtrl, label: tr('settings.prefix_receipt'), hint: 'STR')),
             ],
           ),
+          const SizedBox(height: 8),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(tr('settings.client_numbering')),
+            subtitle: Text(tr('settings.client_numbering_hint')),
+            value: _s.useClientNumbering,
+            onChanged: (v) => setState(() => _s.useClientNumbering = v),
+          ),
           const SizedBox(height: 32),
           buildSaveButton(theme, () {
             _s

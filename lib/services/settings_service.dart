@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -29,18 +28,39 @@ class SettingsService {
   static const _kClientNumbering = 's_client_numbering';
 
 
-  /// One past the highest number for [prefix] today in history, so opening
-  /// a form never uses a number up and an abandoned form leaves no gap.
-  static Future<String> nextDocumentNumber(String prefix) async {
-    final now = DateTime.now();
-    final used = await HistoryService.numbersStartingWith(
-        '$prefix-${DateFormat('yyyyMMdd').format(now)}-');
-    return nextNumber(prefix, used, now);
+  /// One past the highest number for [prefix] in history, so opening a
+  /// form never uses a number up and an abandoned form leaves no gap.
+  /// Numbered per client (`INV-PMJ-001`) when [clientName] is given and
+  /// yields a code, otherwise per day (`INV-20261204-001`).
+  static Future<String> nextDocumentNumber(String prefix,
+      {String? clientName}) async {
+    final code = clientName == null ? '' : clientCode(clientName);
+    final head = code.isNotEmpty
+        ? '$prefix-$code-'
+        : '$prefix-${DateFormat('yyyyMMdd').format(DateTime.now())}-';
+    return nextNumber(head, await HistoryService.numbersStartingWith(head));
+  }
+
+  /// Initials of the client name, or its first three letters for one word:
+  /// "PT Maju Jaya" -> PMJ, "Budi" -> BUD. Clients sharing a code share
+  /// one sequence, which still never repeats a number.
+  @visibleForTesting
+  static String clientCode(String name) {
+    final words = name
+        .toUpperCase()
+        .split(RegExp('[^A-Z0-9]+'))
+        .where((w) => w.isNotEmpty)
+        .toList();
+    if (words.isEmpty) return '';
+    if (words.length == 1) {
+      final w = words.first;
+      return w.length > 3 ? w.substring(0, 3) : w;
+    }
+    return words.take(4).map((w) => w[0]).join();
   }
 
   @visibleForTesting
-  static String nextNumber(String prefix, Iterable<String> used, DateTime now) {
-    final head = '$prefix-${DateFormat('yyyyMMdd').format(now)}-';
+  static String nextNumber(String head, Iterable<String> used) {
     var last = 0;
     for (final n in used) {
       if (!n.startsWith(head)) continue;
@@ -235,32 +255,5 @@ class SettingsService {
     }
     await prefs.setString(_kQris, s.qrisMerchantId);
     await prefs.setBool(_kClientNumbering, s.useClientNumbering);
-  }
-
-  /// Generate invoice number per client (Pro feature).
-  static Future<String> generateClientInvoiceNumber({
-    required String prefix,
-    required String contactId,
-    required String clientCode,
-  }) async {
-    final key = 's_client_counter_$contactId';
-    final prefs = await SharedPreferences.getInstance();
-    final counter = (prefs.getInt(key) ?? 0) + 1;
-    await prefs.setInt(key, counter);
-
-    if (AuthService.isLoggedIn) {
-      try {
-        final ref = FirestoreService.userCollection('client_counters').doc(contactId);
-        await FirebaseFirestore.instance.runTransaction((tx) async {
-          final doc = await tx.get(ref);
-          final c = (doc.data()?['counter'] as int? ?? 0) + 1;
-          tx.set(ref, {'counter': c, 'clientCode': clientCode});
-        });
-      } catch (e) {
-        debugPrint('[SettingsService] Client counter error: $e');
-      }
-    }
-
-    return '$prefix-$clientCode-${counter.toString().padLeft(3, '0')}';
   }
 }

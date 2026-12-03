@@ -243,6 +243,8 @@ const _strings = <String, List<String>>{
   'settings.currency': ['Mata Uang', 'Currency'],
   'settings.prefix_invoice': ['Prefix Invoice', 'Invoice Prefix'],
   'settings.prefix_receipt': ['Prefix Struk', 'Receipt Prefix'],
+  'settings.client_numbering': ['Nomor invoice per klien', 'Invoice numbers per client'],
+  'settings.client_numbering_hint': ['Contoh: PT Maju Jaya jadi INV-PMJ-001, INV-PMJ-002', 'Example: PT Maju Jaya becomes INV-PMJ-001, INV-PMJ-002'],
   'settings.add_logo': ['Tambah Logo', 'Add Logo'],
   'settings.tap_change_logo': ['Tap untuk ganti logo', 'Tap to change logo'],
   'settings.gallery': ['Galeri Foto', 'Photo Gallery'],

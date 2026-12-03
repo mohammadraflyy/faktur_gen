@@ -58,6 +58,7 @@ class RecurringInvoiceService {
   /// Returns the list of generated history entries.
   static Future<List<HistoryEntry>> checkAndGenerate() async {
     final items = await loadAll();
+    final settings = await SettingsService.load();
     final generated = <HistoryEntry>[];
 
     for (final item in items) {
@@ -65,8 +66,10 @@ class RecurringInvoiceService {
       while (item.isDue) {
         try {
           // Generate invoice number
-          final invoiceNumber =
-              await SettingsService.nextDocumentNumber(item.invoicePrefix);
+          final invoiceNumber = await SettingsService.nextDocumentNumber(
+              item.invoicePrefix,
+              clientName:
+                  settings.useClientNumbering ? item.contactName : null);
 
           final subtotal =
               item.items.fold(0.0, (s, i) => s + i.kuantitas * i.hargaSatuan);

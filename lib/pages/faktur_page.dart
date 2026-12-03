@@ -403,18 +403,20 @@ class _FakturPageState extends State<FakturPage> {
       return false;
     }
     final faktur = _faktur;
-    if (await HistoryService.isNumberTaken(faktur.nomorFaktur,
-        exceptId: original?.id)) {
-      if (faktur.nomorFaktur != _autoNumber) {
-        _showMessage(tr('doc.number_taken'));
-        return false;
-      }
-      // Another document took the generated number since the form opened.
-      final next =
-          await SettingsService.nextDocumentNumber(_settings.invoicePrefix);
+    if (faktur.nomorFaktur == _autoNumber) {
+      // A generated number is settled now: the client is known, and another
+      // document may have taken the one shown since the form opened.
+      final next = await SettingsService.nextDocumentNumber(
+          _settings.invoicePrefix,
+          clientName:
+              _settings.useClientNumbering ? faktur.namaPembeli : null);
       _autoNumber = next;
       _nomorCtrl.text = next;
       faktur.nomorFaktur = next;
+    } else if (await HistoryService.isNumberTaken(faktur.nomorFaktur,
+        exceptId: original?.id)) {
+      _showMessage(tr('doc.number_taken'));
+      return false;
     }
     await ContactService.saveIfNotExists(
       nama: faktur.namaPembeli,
