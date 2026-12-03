@@ -6,6 +6,7 @@ import '../models/dashboard_summary.dart';
 import '../models/history_model.dart';
 import '../models/reminder_model.dart';
 import '../models/settings_model.dart';
+import '../services/export_service.dart';
 import '../services/history_service.dart';
 import '../services/locale_service.dart';
 import '../services/reminder_service.dart';
@@ -352,8 +353,42 @@ class _DashboardPageState extends State<DashboardPage> {
           '${_currency.format(m.total)}',
           style: theme.textTheme.bodySmall,
         ),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton.icon(
+            onPressed: () => _exportMonth(m.month),
+            icon: const Icon(Icons.download_outlined, size: 18),
+            label: Text(tr('dashboard.export_month')
+                .replaceAll('{month}', monthName.format(m.month))),
+          ),
+        ),
       ],
     );
+  }
+
+  // By document date, the date a tax period goes by.
+  Future<void> _exportMonth(DateTime month) async {
+    final inMonth = _entries
+        .where((e) =>
+            e.tanggalDokumen.year == month.year &&
+            e.tanggalDokumen.month == month.month)
+        .toList()
+      ..sort((a, b) => a.tanggalDokumen.compareTo(b.tanggalDokumen));
+    if (inMonth.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(tr('dashboard.export_empty'))));
+      return;
+    }
+    final period = DateFormat('yyyy-MM').format(month);
+    try {
+      await ExportService.exportCsv(inMonth,
+          name: 'laporan_$period', subject: 'Laporan $period');
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('${tr('common.export_fail')}: $e')));
+      }
+    }
   }
 
   Widget _chart(ThemeData theme, List<MonthTotal> months) {
