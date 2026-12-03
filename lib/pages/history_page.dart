@@ -16,6 +16,7 @@ import '../services/pdf_service.dart';
 import '../services/settings_service.dart';
 import '../services/struk_pdf_service.dart';
 import '../services/subscription_service.dart';
+import '../services/whatsapp_service.dart';
 import '../pages/pdf_preview_page.dart';
 import '../pages/faktur_page.dart';
 import '../pages/struk_page.dart';
@@ -706,13 +707,21 @@ class _DetailSheetState extends State<_DetailSheet> {
                     currency.format(entry.remaining),
                     bold: true),
               if (!paid)
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: TextButton.icon(
-                    onPressed: _recordPayment,
-                    icon: const Icon(Icons.add, size: 18),
-                    label: Text(tr('history.record_payment')),
-                  ),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    TextButton.icon(
+                      onPressed: _recordPayment,
+                      icon: const Icon(Icons.add, size: 18),
+                      label: Text(tr('history.record_payment')),
+                    ),
+                    if (entry.teleponPembeli?.isNotEmpty ?? false)
+                      TextButton.icon(
+                        onPressed: () => _sendReminder(dateFmt),
+                        icon: const Icon(Icons.chat_outlined, size: 18),
+                        label: Text(tr('history.remind_wa')),
+                      ),
+                  ],
                 ),
             ],
 
@@ -760,6 +769,23 @@ class _DetailSheetState extends State<_DetailSheet> {
         ],
       ),
     );
+  }
+
+  Future<void> _sendReminder(DateFormat dateFmt) async {
+    final due = entry.jatuhTempo;
+    final message = tr(due == null
+            ? 'history.remind_message'
+            : 'history.remind_message_due')
+        .replaceAll('{name}', entry.namaKlien)
+        .replaceAll('{number}', entry.nomorDokumen)
+        .replaceAll('{amount}', currency.format(entry.remaining))
+        .replaceAll('{date}', due == null ? '' : dateFmt.format(due));
+    final opened = await WhatsAppService.sendMessage(
+        phone: entry.teleponPembeli!, message: message);
+    if (!opened && mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(tr('reminder.wa_fail'))));
+    }
   }
 
   Future<void> _recordPayment() async {
