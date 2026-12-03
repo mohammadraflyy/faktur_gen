@@ -431,6 +431,10 @@ const _strings = <String, List<String>>{
   'auth.account': ['Akun', 'Account'],
   'auth.not_signed_in': ['Belum masuk', 'Not signed in'],
   'auth.sign_in_failed': ['Gagal masuk', 'Sign in failed'],
+  'auth.other_data_title': ['Ada data akun lain', 'Data from another account'],
+  'auth.other_data_body': ['HP ini masih menyimpan dokumen dan pengaturan dari akun yang pernah login sebelumnya. Gabungkan ke akun ini, atau buang dari HP? Data yang sudah tersinkron tetap ada di akun lamanya.', 'This phone still has documents and settings from an account that signed in before. Merge them into this account, or remove them from the phone? Anything already synced stays in the old account.'],
+  'auth.other_data_keep': ['Gabungkan', 'Merge'],
+  'auth.other_data_discard': ['Buang dari HP', 'Remove from phone'],
 
   // ─── Common ──────────────────────────────────────────────────────────────
   'common.cancel': ['Batal', 'Cancel'],

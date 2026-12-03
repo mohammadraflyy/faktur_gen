@@ -3,6 +3,29 @@ import '../services/auth_service.dart';
 import '../services/locale_service.dart';
 import '../widgets/app_logo.dart';
 
+/// Asks whether data another account left on this device goes into the
+/// account signing in. Not dismissable, so the choice is explicit.
+Future<bool> confirmKeepLocalData(BuildContext context) async {
+  if (!context.mounted) return false;
+  final keep = await showDialog<bool>(
+    context: context,
+    barrierDismissible: false,
+    builder: (ctx) => AlertDialog(
+      title: Text(tr('auth.other_data_title')),
+      content: Text(tr('auth.other_data_body')),
+      actions: [
+        TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(tr('auth.other_data_discard'))),
+        TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(tr('auth.other_data_keep'))),
+      ],
+    ),
+  );
+  return keep ?? false;
+}
+
 class LoginPage extends StatefulWidget {
   final VoidCallback onLoginSuccess;
   final VoidCallback onSkip;
@@ -23,7 +46,8 @@ class _LoginPageState extends State<LoginPage> {
   Future<void> _signIn() async {
     setState(() => _isLoading = true);
     try {
-      final result = await AuthService.signInWithGoogle();
+      final result = await AuthService.signInWithGoogle(
+          keepLocalData: () => confirmKeepLocalData(context));
       if (result != null) {
         if (mounted) widget.onLoginSuccess();
       }

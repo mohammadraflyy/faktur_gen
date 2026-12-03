@@ -18,7 +18,10 @@ class AuthService {
     });
   }
 
-  static Future<UserCredential?> signInWithGoogle() async {
+  /// [keepLocalData] is asked when the device still holds another
+  /// account's data: true merges it into this account, false discards it.
+  static Future<UserCredential?> signInWithGoogle(
+      {required Future<bool> Function() keepLocalData}) async {
     final googleUser = await GoogleSignIn().signIn();
     if (googleUser == null) return null; // user cancelled
 
@@ -31,16 +34,33 @@ class AuthService {
     final result = await FirebaseAuth.instance.signInWithCredential(credential);
     // Set now: authStateChanges may not have fired before the merge reads it.
     userNotifier.value = result.user;
+    final prefs = await SharedPreferences.getInstance();
+    final stale = MigrationService.otherAccountFlags(prefs, result.user!.uid);
+    if (stale.isNotEmpty) {
+      if (BackupService.dataKeys.any(prefs.containsKey) &&
+          !await keepLocalData()) {
+        await _clearLocalData(prefs);
+      }
+      for (final key in stale) {
+        await prefs.remove(key);
+      }
+    }
     await MigrationService.migrateIfNeeded(force: true);
     return result;
   }
 
   static Future<void> signOut() async {
+    final uid = AuthService.uid;
     await GoogleSignIn().signOut();
     await FirebaseAuth.instance.signOut();
     // The cloud keeps this user's data. Left behind, it would be merged
     // into whichever account signs in next on this device.
     final prefs = await SharedPreferences.getInstance();
+    await _clearLocalData(prefs);
+    if (uid != null) await prefs.remove(MigrationService.flagKey(uid));
+  }
+
+  static Future<void> _clearLocalData(SharedPreferences prefs) async {
     for (final key in BackupService.dataKeys) {
       await prefs.remove(key);
     }

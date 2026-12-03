@@ -13,6 +13,19 @@ import 'firestore_service.dart';
 import 'settings_service.dart';
 
 class MigrationService {
+  static const _flagPrefix = 's_migrated_to_cloud_';
+
+  static String flagKey(String uid) => '$_flagPrefix$uid';
+
+  /// Flags of accounts other than [uid] that signed in on this device. Sign
+  /// out removes the flag along with the data, so a flag left here means an
+  /// older app version kept that account's data on the device.
+  static List<String> otherAccountFlags(SharedPreferences prefs, String uid) =>
+      prefs
+          .getKeys()
+          .where((k) => k.startsWith(_flagPrefix) && k != flagKey(uid))
+          .toList();
+
   /// Copies local data into the cloud. Runs once for a user who was signed
   /// in before cloud sync, and on every sign-in with [force], so documents
   /// made while signed out are not overwritten by the cloud copy.
@@ -20,12 +33,12 @@ class MigrationService {
     if (!AuthService.isLoggedIn) return;
 
     final prefs = await SharedPreferences.getInstance();
-    final flagKey = 's_migrated_to_cloud_${AuthService.uid}';
-    if (!force && prefs.getBool(flagKey) == true) return;
+    final flag = flagKey(AuthService.uid!);
+    if (!force && prefs.getBool(flag) == true) return;
 
     try {
       await mergeLocalIntoCloud();
-      await prefs.setBool(flagKey, true);
+      await prefs.setBool(flag, true);
     } catch (e) {
       debugPrint('[MigrationService] Migration error: $e');
     }

@@ -10,6 +10,7 @@ import '../services/subscription_service.dart';
 import '../services/theme_service.dart';
 import '../services/updater_service.dart';
 import '../widgets/paywall_sheet.dart';
+import 'login_page.dart';
 import 'recurring_invoice_page.dart';
 import 'settings/about_sub_page.dart';
 import 'settings/backup_sub_page.dart';
@@ -285,7 +286,8 @@ class _SettingsPageState extends State<SettingsPage> {
       tr('auth.not_signed_in'),
       () async {
         try {
-          await AuthService.signInWithGoogle();
+          await AuthService.signInWithGoogle(
+              keepLocalData: () => confirmKeepLocalData(context));
           if (mounted) setState(() {});
         } catch (e) {
           if (mounted) {
