@@ -117,18 +117,20 @@ class SubscriptionService {
       final docRef = FirebaseFirestore.instance
           .collection('redeemCodes')
           .doc(code.trim().toUpperCase());
-      final doc = await docRef.get();
-
-      if (!doc.exists) return false;
-      final data = doc.data()!;
-      if (data['used'] == true) return false;
-
-      // Mark code as used
-      await docRef.update({
-        'used': true,
-        'usedBy': AuthService.uid,
-        'usedAt': FieldValue.serverTimestamp(),
+      // Read and claim in one transaction, so two users cannot both
+      // redeem the same code.
+      final claimed =
+          await FirebaseFirestore.instance.runTransaction((tx) async {
+        final doc = await tx.get(docRef);
+        if (!doc.exists || doc.data()!['used'] == true) return false;
+        tx.update(docRef, {
+          'used': true,
+          'usedBy': AuthService.uid,
+          'usedAt': FieldValue.serverTimestamp(),
+        });
+        return true;
       });
+      if (!claimed) return false;
 
       // Activate lifetime Pro (100 years)
       await setPro(
